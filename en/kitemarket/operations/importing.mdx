@@ -76,7 +76,7 @@ km import apply <64-character report SHA-256> confirm
 
 Each record commits and deduplicates in a market transaction. Replaying the same report returns its original operation/order/asset IDs. Changed records or business mappings for an existing origin key are rejected. Failure stops subsequent records while prior commits remain; never delete `km_imports` to reimport.
 
-<ScreenshotPlaceholder image="/images/kitemarket/generated/imported-orders-claims.png" title="Imported orders and claim assets" description="Interface illustration: review imported bundle contents, quantities, total price and the actual claim owner; order and asset data are examples." lang="en" />
+<ScreenshotPlaceholder title="Imported orders and claim assets" description="Reserved for real gameplay: verify imported bundle contents, quantities, total price and actual claim owners." lang="en" />
 
 After verification, run `km import resume confirm` from the console, disable the temporary import setting and restart normally. Orders beyond their original deadlines are processed normally after resume.
 
