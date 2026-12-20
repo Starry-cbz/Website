@@ -76,7 +76,7 @@ km import apply <报告的64位SHA-256> confirm
 
 每项在市场事务中提交并记录去重。重跑同一报告返回原操作／订单／资产编号；同一来源键改变记录或业务映射会拒绝。某项失败会停止后续项，已提交项继续保留，不通过删除 `km_imports` 重新导入。
 
-<ScreenshotPlaceholder title="导入后的订单与领取资产" description="此处预留真实游戏截图：核对导入整包的内容、数量、总价及实际领取拥有者。" lang="zh" />
+<ScreenshotPlaceholder image="/images/kitemarket/generated/imported-orders-claims.png" title="导入后的订单与领取资产" description="界面示意：复核导入整包的内容、数量、总价及实际领取拥有者；订单和资产数据为示例。" lang="zh" />
 
 核对完成后从控制台运行 `km import resume confirm`，再关闭临时导入开关并正常重启。恢复后已经超过原期限的订单按原规则处理。
 
