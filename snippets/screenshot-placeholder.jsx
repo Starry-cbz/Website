@@ -3,7 +3,35 @@ export const ScreenshotPlaceholder = ({ image, src, title, caption, description,
   const label = title || caption || (lang === "en" ? "Gameplay screenshot" : "游戏截图");
   const [ready, setReady] = useState(false);
   const [showDemo, setShowDemo] = useState(false);
+  const [demoStatus, setDemoStatus] = useState("idle");
+  const [demoHtml, setDemoHtml] = useState("");
   const imageRef = useRef(null);
+
+  useEffect(() => {
+    if (!showDemo || !demo || demoStatus !== "idle") return;
+    let active = true;
+    setDemoStatus("loading");
+    // Update this filename whenever tools/build-kite-demo.py produces a new payload.
+    fetch("/demos/kite-mc/payload-0c7d0901.txt")
+      .then((response) => {
+        if (!response.ok) throw new Error("Demo payload unavailable");
+        return response.text();
+      })
+      .then((encoded) => {
+        const html = new TextDecoder().decode(Uint8Array.from(atob(encoded.trim()), (char) => char.charCodeAt(0)));
+        const config = JSON.stringify({ scene: demo, lang: lang === "en" ? "en" : "zh" }).replace(/</g, "\\u003c");
+        const injected = html.replace("<head>", `<head><script>window.__KITE_DEMO__=${config}</script>`);
+        if (!injected.includes("window.__KITE_DEMO__")) throw new Error("Demo configuration injection failed");
+        if (active) {
+          setDemoHtml(injected);
+          setDemoStatus("ready");
+        }
+      })
+      .catch(() => {
+        if (active) setDemoStatus("error");
+      });
+    return () => { active = false; };
+  }, [demo, demoStatus, lang, showDemo]);
 
   useEffect(() => {
     const current = imageRef.current;
@@ -17,15 +45,15 @@ export const ScreenshotPlaceholder = ({ image, src, title, caption, description,
           <button type="button" aria-pressed={!showDemo} onClick={() => setShowDemo(false)}>
             {lang === "en" ? "Image" : "图片"}
           </button>
-          <button type="button" aria-pressed={showDemo} onClick={() => setShowDemo(true)}>
+          <button type="button" aria-pressed={showDemo} onClick={() => { setDemoStatus("idle"); setDemoHtml(""); setShowDemo(true); }}>
             {lang === "en" ? "Interactive demo" : "互动演示"}
           </button>
         </div>
       ) : null}
       <div className="km-screenshot-frame" style={demo && aspectRatio ? { aspectRatio } : undefined}>
-        {showDemo && demo ? (
+        {showDemo && demo && demoStatus === "ready" ? (
           <iframe
-            src={`/demos/kite-mc/index.html?scene=${encodeURIComponent(demo)}&lang=${lang === "en" ? "en" : "zh"}`}
+            srcDoc={demoHtml}
             title={label}
             loading="lazy"
             className="km-screenshot-demo"
@@ -39,6 +67,15 @@ export const ScreenshotPlaceholder = ({ image, src, title, caption, description,
             onLoad={() => setReady(true)}
             onError={() => setReady(false)}
           />
+        ) : null}
+        {showDemo && demoStatus !== "ready" && demoStatus !== "error" ? (
+          <div className="km-screenshot-placeholder"><strong>{lang === "en" ? "Loading interactive demo…" : "正在加载互动演示…"}</strong></div>
+        ) : null}
+        {showDemo && demoStatus === "error" ? (
+          <div>
+            {source ? <img src={source} alt={label} className="km-screenshot-image" /> : null}
+            <p role="status">{lang === "en" ? "The interactive demo could not load. Showing the screenshot instead." : "互动演示加载失败，已回退显示截图。"}</p>
+          </div>
         ) : null}
         {!showDemo && !ready ? (
           <div className="km-screenshot-placeholder">

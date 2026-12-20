@@ -175,10 +175,11 @@ def xor_encode(source: str) -> str:
     return base64.b64encode(encoded).decode("ascii")
 
 
-def build_html(atlas_name: str, positions: dict[str, tuple[int, int, int, int]], atlas_width: int, atlas_height: int, bg_name: str, mc_font: str, cjk_font: str) -> None:
+def build_html(atlas_name: str, positions: dict[str, tuple[int, int, int, int]], atlas_width: int, atlas_height: int, bg_name: str, mc_font: str, cjk_font: str) -> str:
     html = ENGINE.read_text(encoding="utf-8")
     sprite_keys = {name: f"s{index}" for index, name in enumerate(positions)}
-    sprite_css = [f'.sprite{{background-image:url({atlas_name})}}']
+    sprite_url = f"/demos/kite-mc/{atlas_name}"
+    sprite_css = [f'.sprite{{background-image:url({sprite_url})}}']
     for name, (x, y, width, height) in positions.items():
         key = sprite_keys[name]
         if name == "generic_54":
@@ -189,8 +190,9 @@ def build_html(atlas_name: str, positions: dict[str, tuple[int, int, int, int]],
             sprite_css.append(
                 f'[data-sprite="{key}"]{{background-size:{atlas_width}px {atlas_height}px;background-position:-{x}px -{y}px;width:{width}px;height:{height}px;}}'
             )
-    html = html.replace("__BACKGROUND__", bg_name).replace("__FONT_MC__", mc_font).replace("__FONT_CJK__", cjk_font)
-    html = re.sub(r'url\(__SPRITE:generic_54__\)', f'url({atlas_name})', html)
+    html = html.replace("__BACKGROUND__", f"/demos/kite-mc/{bg_name}")
+    html = html.replace("__FONT_MC__", f"/demos/kite-mc/{mc_font}").replace("__FONT_CJK__", f"/demos/kite-mc/{cjk_font}")
+    html = re.sub(r'url\(__SPRITE:generic_54__\)', f'url({sprite_url})', html)
     html = re.sub(r"<meta name=\"description\"[^>]*>", '<meta name="description" content="KiteMC interactive demo">', html)
     html = html.replace("<title>Minecraft · ArcPass / KiteMarket</title>", "<title>KiteMC Demo</title>")
     html = html.replace('aria-label="Minecraft 世界中的 ArcPass 箱子菜单"', 'aria-label="KiteMC demo"')
@@ -216,7 +218,7 @@ def build_html(atlas_name: str, positions: dict[str, tuple[int, int, int, int]],
     loader = f'<script>(function(d){{const k=93,s=atob(d),b=Uint8Array.from(s,c=>c.charCodeAt(0)^k);new Function(new TextDecoder().decode(b))()}})({payload!r})</script>'
     html = html[:script_match.start()] + loader + html[script_match.end():]
     html = re.sub(r"\s+", " ", html).strip()
-    (OUTPUT / "index.html").write_text(html, encoding="utf-8")
+    return html
 
 
 def main() -> None:
@@ -226,7 +228,10 @@ def main() -> None:
     atlas_name, positions, atlas_width, atlas_height = build_atlas()
     bg_name = build_background()
     mc_font, cjk_font = copy_fonts()
-    build_html(atlas_name, positions, atlas_width, atlas_height, bg_name, mc_font, cjk_font)
+    html = build_html(atlas_name, positions, atlas_width, atlas_height, bg_name, mc_font, cjk_font)
+    payload_name = f"payload-{digest(html.encode('utf-8'))}.txt"
+    (OUTPUT / payload_name).write_text(base64.b64encode(html.encode("utf-8")).decode("ascii"), encoding="ascii")
+    print(f"payload {payload_name}")
     print(f"built {OUTPUT}")
     for path in sorted(OUTPUT.iterdir()):
         print(f"{path.name}\t{path.stat().st_size}")
