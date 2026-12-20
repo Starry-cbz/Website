@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
+import json
 import re
 import shutil
 from pathlib import Path
@@ -229,8 +230,10 @@ def main() -> None:
     bg_name = build_background()
     mc_font, cjk_font = copy_fonts()
     html = build_html(atlas_name, positions, atlas_width, atlas_height, bg_name, mc_font, cjk_font)
-    payload_name = f"payload-{digest(html.encode('utf-8'))}.txt"
-    (OUTPUT / payload_name).write_text(base64.b64encode(html.encode("utf-8")).decode("ascii"), encoding="ascii")
+    html_bytes = html.encode("utf-8")
+    payload_name = f"payload-{digest(html_bytes)}.json"
+    payload = {"d": base64.b64encode(html_bytes).decode("ascii")}
+    (OUTPUT / payload_name).write_text(json.dumps(payload, separators=(",", ":")), encoding="ascii")
     print(f"payload {payload_name}")
     print(f"built {OUTPUT}")
     for path in sorted(OUTPUT.iterdir()):
