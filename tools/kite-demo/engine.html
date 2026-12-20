@@ -21,11 +21,7 @@
       font-family: "MC Bitmap", "Kite Pixel CJK", monospace;
       font-synthesis: none;
       font-kerning: none;
-      --pixel-scale: 2;
-      --hotbar-bottom: 12px;
-      --health-bottom: 106px;
-      --xp-bottom: 92px;
-      --level-bottom: 92px;
+      --pixel-scale: 3;
       --text-shadow: 2px 2px 0 rgba(0, 0, 0, .72);
     }
 
@@ -57,36 +53,26 @@
       image-rendering: pixelated;
     }
 
+    .game { background: #10131b; }
     .world {
       position: absolute;
-      inset: 0;
-      background: url(__BACKGROUND__) center / cover no-repeat;
+      inset: -36px;
+      background: url(__BACKGROUND__) 60% 64% / 150% auto no-repeat;
+      filter: blur(7px) saturate(.65) brightness(.31);
+      opacity: .88;
       image-rendering: auto;
     }
 
     .crosshair {
       position: absolute;
-      z-index: 4;
       top: 50%;
       left: 50%;
-      width: 15px;
-      height: 15px;
-      transform: translate(-50%, -50%);
-      image-rendering: pixelated;
+      transform: translate(-50%, -50%) scale(2);
+      opacity: .64;
     }
 
-    .shade {
-      position: absolute;
-      z-index: 5;
-      inset: 0;
-      background: rgba(0, 0, 0, .55);
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity .12s linear, visibility .12s linear;
-    }
-
-    .game.menu-open .shade { opacity: 1; visibility: visible; }
-    .game.menu-open .crosshair { opacity: 0; }
+    .game.menu-open .crosshair { display: none; }
+    .game.menu-open :is(.vitals, .xp-meter, .xp-level, .hud-bar) { filter: brightness(.72); }
 
     .container-layer {
       position: absolute;
@@ -146,13 +132,15 @@
 
     .slot-button.has-item { cursor: pointer; }
     .slot-button:focus-visible { outline: 1px solid #fff; outline-offset: -1px; }
-    .slot-button:hover::after {
+    .slot-button:hover::after, .slot-button.hovered::after, .slot-button.selected::after {
       content: "";
       position: absolute;
       inset: 1px;
-      background: #ffffff80;
+      background: #ffffff60;
       pointer-events: none;
     }
+
+    .slot-button.selected::after { background: #ac76ff44; }
 
     .slot-button .sprite {
       position: absolute;
@@ -190,7 +178,7 @@
     }
 
     .hud-bar {
-      bottom: var(--hotbar-bottom);
+      bottom: 0;
       width: 182px;
       height: 22px;
     }
@@ -221,7 +209,7 @@
     }
 
     .xp-meter {
-      bottom: var(--xp-bottom);
+      bottom: calc(23px * var(--pixel-scale));
       width: 182px;
       height: 5px;
     }
@@ -231,7 +219,7 @@
     .xp-fill .sprite { max-width: none; }
 
     .xp-level {
-      bottom: var(--level-bottom);
+      bottom: calc(26px * var(--pixel-scale));
       min-width: 26px;
       color: #80ff20;
       font-size: 8px;
@@ -241,7 +229,7 @@
     }
 
     .vitals {
-      bottom: var(--health-bottom);
+      bottom: calc(29px * var(--pixel-scale));
       display: flex;
       justify-content: space-between;
       width: 182px;
@@ -255,24 +243,19 @@
     .chat-log {
       position: absolute;
       z-index: 8;
-      left: 16px;
-      bottom: 15px;
+      left: 6px;
+      bottom: 132px;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 2px;
-      max-width: min(560px, calc(50vw - 91px * var(--pixel-scale) - 28px));
-      padding: 4px 7px 5px;
-      background: rgba(0, 0, 0, .5);
-      color: #fff;
+      padding: 4px 7px;
+      background: #0006;
+      color: #ccc;
       font-size: 16px;
-      line-height: 20px;
-      text-shadow: var(--text-shadow);
-      pointer-events: auto;
-      cursor: text;
+      line-height: 22px;
     }
 
-    .chat-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .chat-line { white-space: pre-wrap; }
     .chat-line .gold { color: #ffff55; }
     .chat-line .green { color: #55ff55; }
     .chat-line .aqua { color: #55ffff; }
@@ -302,7 +285,7 @@
 
     .chat-entry.visible { display: block; }
 
-    .attribution { position: absolute; z-index: 30; right: 5px; bottom: 3px; color: #ffffff70; font: 7px/1.2 monospace; text-decoration: none; text-shadow: 1px 1px #000; }
+    .attribution { position: absolute; z-index: 30; right: 10px; bottom: 8px; color: #ffffff70; font: 10px/1.2 monospace; text-decoration: none; text-shadow: 1px 1px #000; }
     .attribution:hover { color: #ffffffaa; }
 
     .tooltip {
@@ -310,179 +293,81 @@
       z-index: 20;
       display: none;
       width: max-content;
-      max-width: min(280px, calc(100vw - 20px));
-      padding: 8px;
+      padding: 12px 15px 15px;
       background: rgba(16, 0, 16, .94);
-      color: #aaaaaa;
+      color: #aaa;
       --shadow-color: #2a2a2a;
-      font-size: 16px;
-      line-height: 20px;
-      white-space: normal;
+      font-size: 24px;
+      line-height: 30px;
+      white-space: nowrap;
       pointer-events: none;
+      clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px,
+        100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%,
+        3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 3px 3px);
     }
 
     .tooltip::before {
       content: "";
       position: absolute;
-      inset: 2px;
-      --side: linear-gradient(to bottom, #5000ff, #28007f);
-      background:
-        linear-gradient(#5000ff, #5000ff) top / calc(100% - 4px) 2px,
-        linear-gradient(#28007f, #28007f) bottom / calc(100% - 4px) 2px,
-        var(--side) left / 2px calc(100% - 4px),
-        var(--side) right / 2px calc(100% - 4px);
-      background-repeat: no-repeat;
+      inset: 3px;
+      border: 3px solid;
+      border-image: linear-gradient(#390091, #210052) 1;
     }
 
     .tooltip.visible { display: block; }
-    .tooltip-title, .tooltip-line { text-shadow: 2px 2px 0 var(--shadow-color); }
-    .tooltip-title { margin-bottom: 4px; color: #ffffff; --shadow-color: #3f3f3f; }
+    .tooltip-title, .tooltip-line { text-shadow: 3px 3px 0 var(--shadow-color); }
+    .tooltip-title { margin-bottom: 6px; font-size: 26px; line-height: 32px; color: #fff; --shadow-color: #3f3f3f; }
     .tooltip-title.rarity, .tooltip-line.aqua { color: #55ffff; --shadow-color: #153f3f; }
     .tooltip-title.legendary, .tooltip-line.pink { color: #ff55ff; --shadow-color: #3f153f; }
     .tooltip-line.green { color: #55ff55; --shadow-color: #153f15; }
     .tooltip-line.gold { color: #ffaa00; --shadow-color: #3f2a00; }
     .tooltip-line.red { color: #ff5555; --shadow-color: #3f1515; }
 
-    .scene-illustration {
-      position: absolute;
-      z-index: 6;
-      inset: 0;
-      display: none;
-      pointer-events: none;
-    }
-
-    .scene-illustration.illustration-visible { display: block; }
-    .game.illustration-scene .scene-illustration { display: block; }
-    .game.illustration-scene .container-layer { display: none; }
-
     .illustration-mark {
       position: absolute;
-      top: 34px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 6px 12px;
-      border: 1px solid #ffffff70;
-      background: rgba(0, 0, 0, .62);
-      color: #ffffff;
-      font-size: 14px;
-      line-height: 18px;
-      letter-spacing: .03em;
-      white-space: nowrap;
-      text-shadow: 2px 2px 0 #000;
+      right: 15px;
+      top: 12px;
+      color: #ffffff85;
+      font-size: 16px;
+      text-shadow: 1px 1px #000;
     }
 
-    .illustration-card {
+    .sidebar {
       position: absolute;
-      border: 2px solid #555b67;
-      background: rgba(16, 16, 22, .92);
-      box-shadow: 0 10px 34px rgba(0, 0, 0, .46), inset 0 0 0 2px rgba(255, 255, 255, .08);
-      color: #f2f2f2;
-      text-shadow: 2px 2px 0 #000;
+      top: 47%;
+      right: 9px;
+      transform: translateY(-50%);
+      width: max-content;
+      background: rgba(0, 0, 0, .47);
+      padding-bottom: 6px;
+      font-size: 24px;
+      line-height: 30px;
+      white-space: pre;
+      text-shadow: 3px 3px #3f3f3f;
     }
 
-    .illustration-card h2, .illustration-card p { margin: 0; }
-    .illustration-card h2 { font-size: 24px; line-height: 30px; font-weight: 400; }
-    .illustration-card p { color: #c5c5c5; font-size: 16px; line-height: 22px; }
-    .illustration-kicker { color: #55ffff; font-size: 13px; line-height: 18px; letter-spacing: .08em; }
-    .illustration-note { color: #ffaa00; font-size: 14px; line-height: 20px; }
-
-    .illustration-scoreboard {
-      top: 106px;
-      right: 62px;
-      width: min(370px, calc(100vw - 80px));
-      padding: 20px 22px 18px;
+    .sidebar div { padding-inline: 9px; }
+    .sidebar .objective {
+      text-align: center;
+      background: #0004;
+      padding-block: 3px;
+      margin-bottom: 3px;
+      color: #ffff55;
+      text-shadow: 3px 3px #3f3f15;
     }
-
-    .scoreboard-heading { margin-bottom: 14px !important; color: #ffffff; }
-    .scoreboard-rule { height: 2px; margin: 12px 0; background: #ffffff35; }
-    .scoreboard-row { display: flex; justify-content: space-between; gap: 20px; padding: 5px 0; font-size: 16px; line-height: 22px; }
-    .scoreboard-row span:first-child { color: #aaaaaa; }
-    .scoreboard-row span:last-child { color: #55ffff; text-align: right; }
-
-    .illustration-npc {
-      position: relative;
-      top: 188px;
-      left: 50%;
-      width: min(820px, calc(100vw - 80px));
-      min-height: 360px;
-      transform: translateX(-50%);
-    }
-
-    .npc-figure { position: absolute; left: 120px; bottom: 0; width: 120px; height: 270px; }
-    .npc-head { position: absolute; top: 0; left: 28px; width: 64px; height: 64px; border: 4px solid #6a4a30; background: #9c6b42; box-shadow: inset 12px 0 #b98150, inset -12px 0 #80532f; }
-    .npc-nose { position: absolute; top: 29px; left: 23px; width: 18px; height: 16px; background: #bb875b; border: 3px solid #6a4a30; }
-    .npc-eye { position: absolute; top: 22px; width: 7px; height: 7px; background: #27343d; }
-    .npc-eye.left { left: 14px; }
-    .npc-eye.right { left: 39px; }
-    .npc-body { position: absolute; top: 72px; left: 14px; width: 92px; height: 118px; border: 4px solid #304452; background: #456778; box-shadow: inset 0 16px #668b9b; }
-    .npc-arm { position: absolute; top: 86px; width: 28px; height: 92px; border: 4px solid #304452; background: #557b87; }
-    .npc-arm.left { left: -12px; transform: rotate(8deg); }
-    .npc-arm.right { right: -12px; transform: rotate(-8deg); }
-    .npc-leg { position: absolute; top: 184px; width: 28px; height: 86px; border: 4px solid #304452; background: #3b596a; }
-    .npc-leg.left { left: 28px; }
-    .npc-leg.right { left: 64px; }
-    .npc-leg::after { content: ""; position: absolute; left: -4px; bottom: -8px; width: 28px; height: 8px; background: #263441; border: 4px solid #1d2730; border-top: 0; }
-    .npc-figure::after { content: ""; position: absolute; left: 8px; bottom: -4px; width: 104px; height: 8px; background: rgba(0, 0, 0, .45); }
-    .npc-label { position: absolute; top: -42px; left: -24px; padding: 5px 8px; border: 1px solid #55ffff; background: rgba(0, 0, 0, .72); color: #55ffff; font-size: 14px; line-height: 18px; white-space: nowrap; }
-    .npc-label::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 28px; background: #55ffff; }
-    .npc-info { top: 42px; right: 48px; width: 440px; padding: 22px; }
-    .npc-info h2 { margin-bottom: 12px; }
-    .npc-info p + p { margin-top: 12px; }
-    .npc-action { display: inline-block; margin-top: 18px; padding: 8px 12px; border: 2px solid #55ffff; color: #55ffff; font-size: 16px; line-height: 20px; }
-
-    .illustration-cloud {
-      top: 130px;
-      left: 50%;
-      width: min(820px, calc(100vw - 80px));
-      transform: translateX(-50%);
-      padding: 22px 26px 24px;
-    }
-
-    .cloud-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 18px; }
-    .cloud-status { padding: 6px 10px; border: 1px solid #ffaa00; color: #ffaa00; font-size: 14px; line-height: 18px; white-space: nowrap; }
-    .cloud-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .cloud-field { padding: 12px; border: 1px solid #ffffff25; background: rgba(0, 0, 0, .28); }
-    .cloud-field strong { display: block; margin-bottom: 5px; color: #aaaaaa; font-size: 14px; line-height: 18px; font-weight: 400; }
-    .cloud-field span { display: block; color: #ffffff; font-size: 16px; line-height: 22px; }
-    .cloud-action { margin-top: 16px; padding: 10px 12px; border: 2px solid #55ffff; color: #55ffff; font-size: 16px; line-height: 20px; text-align: center; }
-
-    .illustration-theme {
-      top: 118px;
-      left: 50%;
-      width: min(900px, calc(100vw - 80px));
-      transform: translateX(-50%);
-      padding: 22px 26px 26px;
-    }
-
-    .theme-tabs { display: flex; gap: 8px; margin: 16px 0; }
-    .theme-tab { padding: 8px 12px; border: 1px solid #ffffff35; color: #aaaaaa; font-size: 15px; line-height: 18px; }
-    .theme-tab.active { border-color: #55ffff; color: #55ffff; background: #12323b; }
-    .theme-content { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .theme-section { min-height: 132px; padding: 16px; border: 1px solid #ffffff25; background: linear-gradient(135deg, #222936, #12141b); }
-    .theme-section h3 { margin: 0 0 10px; color: #ffffff; font-size: 18px; line-height: 24px; font-weight: 400; }
-    .theme-section p { font-size: 15px; line-height: 21px; }
-    .theme-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-    .theme-action { padding: 8px 12px; border: 2px solid #55ffff; color: #55ffff; font-size: 15px; line-height: 18px; }
-    .theme-action.secondary { border-color: #aaaaaa; color: #aaaaaa; }
-
-    @media (max-width: 960px) {
-      .chat-log { max-width: calc(100vw - 32px); bottom: calc(var(--health-bottom) + 22px); }
-      .game.menu-open .chat-log { bottom: 15px; max-width: min(300px, calc(100vw - 32px)); }
-      .npc-figure { left: 42px; transform: scale(.8); transform-origin: bottom left; }
-      .npc-info { right: 18px; width: min(440px, calc(100% - 190px)); }
-      .illustration-card h2 { font-size: 20px; line-height: 26px; }
-    }
+    .sidebar .ready { color: #55ff55; text-shadow: 3px 3px #153f15; }
+    .sidebar .available { color: #ffaa00; text-shadow: 3px 3px #3f2a00; }
+    .sidebar .frozen { color: #55ffff; text-shadow: 3px 3px #153f3f; }
+    .sidebar .group { color: #ff55ff; text-shadow: 3px 3px #3f153f; }
+    .sidebar .row-score { float: right; margin-left: 18px; color: #ff5555; text-shadow: 3px 3px #3f1515; }
   </style>
 </head>
 <body>
   <main class="game menu-open" id="game" aria-label="Minecraft 世界中的 ArcPass 箱子菜单">
-    <div class="world" aria-hidden="true">
-      <span class="crosshair sprite" data-sprite="crosshair" aria-hidden="true"></span>
-    </div>
-
-    <div class="shade" id="shade"></div>
-
-    <section class="scene-illustration" id="sceneIllustration" aria-label="界面示意"></section>
+    <div class="world" aria-hidden="true"></div>
+    <span class="crosshair sprite" data-sprite="crosshair" aria-hidden="true"></span>
+    <div class="illustration-mark">界面示意</div>
+    <section class="sidebar" id="sceneIllustration" hidden></section>
 
     <section class="container-layer" id="containerLayer" aria-label="箱子菜单">
       <div class="container-window" id="containerWindow">
@@ -520,6 +405,7 @@
   <script>
     const game = document.getElementById("game");
     const containerTitle = document.getElementById("containerTitle");
+    const containerWindow = document.getElementById("containerWindow");
     const storageSlots = document.getElementById("storageSlots");
     const playerSlots = document.getElementById("playerSlots");
     const chatLog = document.getElementById("chatLog");
@@ -542,8 +428,16 @@
       diamond_sword: { name: "钻石剑", rarity: "rarity" },
       gold_ingot: { name: "金锭" },
       apple: { name: "苹果" },
-      chest: { name: "箱子" }, sign: { name: "告示牌" }, ender_chest: { name: "末影箱" },
-      barrier: { name: "屏障" }, clock: { name: "时钟" }
+      chest_minecart: { name: "运输矿车" }, oak_sign: { name: "橡木告示牌" }, ender_eye: { name: "末影之眼" },
+      barrier: { name: "屏障" }, clock_00: { name: "时钟" }, gray_stained_glass: { name: "灰色染色玻璃" },
+      arrow: { name: "箭" }, bell: { name: "钟" }, book: { name: "书" }, bow: { name: "弓" },
+      bundle: { name: "收纳袋" }, coal: { name: "煤炭" }, compass_16: { name: "指南针" },
+      copper_ingot: { name: "铜锭" }, diamond_axe: { name: "钻石斧" }, diamond_boots: { name: "钻石靴子" },
+      diamond_chestplate: { name: "钻石胸甲" }, diamond_helmet: { name: "钻石头盔" }, diamond_pickaxe: { name: "钻石镐" },
+      ender_pearl: { name: "末影珍珠" }, feather: { name: "羽毛" }, firework_rocket: { name: "烟花火箭" },
+      golden_apple: { name: "金苹果" }, golden_carrot: { name: "金胡萝卜" }, lapis_lazuli: { name: "青金石" },
+      map: { name: "地图" }, name_tag: { name: "命名牌" }, quartz: { name: "下界石英" }, redstone: { name: "红石粉" },
+      spyglass: { name: "望远镜" }, water_bucket: { name: "水桶" }, writable_book: { name: "书与笔" }, written_book: { name: "成书" }
     };
 
     const params = new URLSearchParams(window.location.search);
@@ -551,77 +445,142 @@
     const sceneIllustration = document.getElementById("sceneIllustration");
     const lang = (sceneConfig.lang || params.get("lang")) === "en" ? "en" : "zh";
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+    document.querySelector(".illustration-mark").textContent = lang === "zh" ? "界面示意" : "Interface illustration";
+
+    function marketScenes() {
+      const local = (zh, en) => lang === "zh" ? zh : en;
+      const gold = text => ({ text, color: "gold" });
+      const green = text => ({ text, color: "green" });
+      const red = text => ({ text, color: "red" });
+      const gui = (title, chat, slots, tooltipSlot = 52) => ({
+        kind: "gui",
+        [lang]: { title, chat, slots, tooltipSlot, framed: true, inventory: local("物品栏", "Inventory") }
+      });
+      const stacks = (start, items) => items.map(([id, count = 1], offset) =>
+        [start + offset, id, itemName(id), [], count]);
+      const back = [46, "barrier", local("返回", "Back")];
+      const cancel = [46, "barrier", local("取消", "Cancel")];
+      const claims = [
+        ...stacks(10, [["diamond", 4], ["iron_ingot", 16], ["emerald", 8], ["gold_ingot", 12], ["copper_ingot", 32], ["coal", 64], ["redstone", 24]]),
+        ...stacks(19, [["apple", 6], ["golden_carrot", 16], ["bread", 12], ["ender_pearl", 5], ["experience_bottle", 9], ["amethyst_shard", 18], ["quartz", 32]]),
+        ...stacks(28, [["diamond_sword"], ["diamond_boots"], ["bow"], ["arrow", 32], ["enchanted_book"], ["paper", 16], ["firework_rocket", 8]])
+      ];
+      const total = claims.reduce((sum, entry) => sum + entry[4], 0);
+      const searches = [
+        ["iron_ingot", 2, 8], ["gold_ingot", 4, 12], ["copper_ingot", 1, 4], ["coal", 1, 3], ["lapis_lazuli", 3, 10], ["emerald", 6, 18], ["diamond", 10, 24],
+        ["diamond_sword", 48, 96], ["bow", 5, 15], ["diamond_pickaxe", 30, 72], ["diamond_axe", 36, 80], ["diamond_boots", 40, 88], ["diamond_helmet", 55, 96], ["diamond_chestplate", 80, 140],
+        ["golden_apple", 12, 24], ["ender_pearl", 2, 12], ["quartz", 1, 8], ["amethyst_shard", 4, 12], ["enchanted_book", 18, 40], ["experience_bottle", 3, 8], ["nether_star", 90, 160]
+      ].map(([id, low, high], index) => [
+        10 + Math.floor(index / 7) * 9 + index % 7, id, local(`${itemName(id)}收购`, `Buy ${id.replaceAll("_", " ")}`),
+        [local(`材料：${itemName(id)}`, `Material: ${id.replaceAll("_", " ")}`), local("币种：coins", "Currency: coins"),
+          gold(local(`价格范围：${low}–${high}`, `Price range: ${low}–${high}`)), green(local("订阅匹配订单：已开启", "Match alerts: on")),
+          local("点击运行搜索", "Click to search")]
+      ]);
+
+      return {
+        "bundle-auction": gui(local("整包竞拍 · 出价", "Bundle Auction · Bid"), local([
+          "[KiteMarket] 请核对整包内容，物品不可拆分。", "领先时冻结出价，被超价后按结果解冻。"
+        ], ["[KiteMarket] Check the entire bundle before bidding."]), [
+          [2, "bundle", local("整包内容", "Bundle")], [4, "clock_00", local("竞拍中", "Active auction")], [6, "written_book", local("出价记录", "Bid history")],
+          ...stacks(10, [["diamond", 2], ["iron_ingot", 16], ["emerald", 8], ["gold_ingot", 12], ["copper_ingot", 32], ["lapis_lazuli", 24], ["amethyst_shard", 16]]),
+          ...stacks(19, [["diamond_pickaxe"], ["diamond_axe"], ["diamond_sword"], ["enchanted_book"], ["enchanted_book"], ["experience_bottle", 12], ["golden_apple", 3]]),
+          ...stacks(28, [["coal", 64], ["coal", 32], ["redstone", 48], ["quartz", 24], ["ender_pearl", 6], ["golden_carrot", 16], ["bread", 8]]),
+          cancel, [48, "gold_ingot", local("整包出价", "Bundle bid"), ["48 coins"], 48],
+          [50, "paper", local("资金冻结说明", "Reserved funds"), [local("领先时冻结出价", "Funds reserved while leading")]],
+          [52, "emerald", local("确认出价", "Confirm bid"), [
+            gold(local("当前出价：48 coins", "Current bid: 48 coins")), local("最低加价：4 coins", "Minimum increment: 4 coins"),
+            local("需要冻结：48 coins", "Funds to reserve: 48 coins"), green(local("点击提交整包出价", "Click to bid on the bundle"))]]
+        ]),
+        "claims-final": gui(local("批量领取 · 最终确认", "Batch Claims · Confirm"), local([
+          "[KiteMarket] 仅领取当前页已选资产。", "背包空间不足的物品会保留在领取箱。"
+        ], ["[KiteMarket] Claim selected entries on this page only."]), [
+          [4, "chest_minecart", local("本页已选资产", "Selected entries"), [], claims.length], ...claims,
+          cancel, [49, "paper", local("领取说明", "Claim notes"), [local("空间不足时保留资产", "Keep items if full"), local("遇到 UNKNOWN 时停止", "Stop on UNKNOWN")]],
+          [52, "emerald", local("领取所选资产", "Claim selected assets"), [
+            gold(local(`合计：${claims.length} 笔 / ${total} 件`, `${claims.length} entries / ${total} items`)),
+            local("逐笔检查背包空间", "Check space per entry"), local("空间不足时保留该笔资产", "Keep items if full"),
+            red(local("遇到 UNKNOWN 时停止领取", "Stop on UNKNOWN")), green(local("点击确认领取", "Click to confirm"))]]
+        ]),
+        "imported-orders": gui(local("导入复核 · 订单与资产", "Import · Orders & Claims"), local([
+          "[KiteMarket] 导入报告 zah-copy 待确认。", "请核对整包内容、订单总价和实际买家。"
+        ], ["[KiteMarket] Report zah-copy is pending review."]), [
+          [2, "written_book", local("导入报告 zah-copy", "Report zah-copy")], [4, "bundle", local("一口价整包", "Fixed-price bundle")], [6, "clock_00", local("待确认", "Pending")],
+          ...stacks(10, [["diamond", 4], ["iron_ingot", 16], ["paper", 32], ["book", 12], ["feather", 8], ["lapis_lazuli", 24], ["experience_bottle", 6]]),
+          ...stacks(19, [["enchanted_book"], ["enchanted_book"], ["enchanted_book"], ["name_tag"], ["map"], ["compass_16"], ["spyglass"]]),
+          ...stacks(28, [["gold_ingot", 6], ["emerald", 8], ["quartz", 18], ["amethyst_shard", 12], ["ender_pearl", 4], ["ender_eye", 2], ["golden_apple", 3]]),
+          back, [48, "gold_ingot", local("整包总价", "Total"), ["72 coins"]], [50, "writable_book", local("确认导入报告", "Confirm report")],
+          [52, "emerald", local("领取资产", "Claim asset"), [local("报告：zah-copy（待确认）", "Report: zah-copy (pending)"),
+            gold(local("整包总价：72 coins", "Bundle total: 72 coins")), local("领取人：实际买家", "Recipient: actual buyer"),
+            local("不发行历史收益", "No historical income"), green(local("执行 apply 后进入领取箱", "Sent to claims after apply"))]]
+        ]),
+        "saved-search": gui(local("保存搜索 · 订阅", "Saved Searches"), local([
+          "[KiteMarket] 已开启新匹配订单通知。", "运行搜索时会按保存的条件查询当前订单。"
+        ], ["[KiteMarket] Run a search to see current orders."]), [
+          [2, "writable_book", local("保存搜索", "Save search")], [4, "spyglass", local("筛选条件", "Filters")], [6, "bell", local("订阅匹配订单", "Match alerts")],
+          ...searches, [46, "barrier", local("返回社区", "Back to community")], [48, "oak_sign", local("筛选条件", "Filters")],
+          [50, "gold_ingot", local("价格范围", "Price range"), ["10–24 coins"]], [52, "emerald", local("运行搜索", "Run search")]
+        ], 16),
+        "cloud-review": gui(local("云端复核", "Cloud Review"), local([
+          "[KiteMarket] 云端建议仅供管理员复核，", "不执行市场操作。本地案件与审计记录仍保留。"
+        ], ["[KiteMarket] Advice only. No market actions."]), [
+          [2, "paper", local("风险案件 RM-1042", "Risk case RM-1042")], [4, "written_book", local("案件记录", "Case record")], [6, "barrier", local("默认关闭", "Disabled by default")],
+          [10, "map", local("案件摘要", "Summary")], [11, "clock_00", local("时间记录", "Timeline")], [12, "book", local("本地审计", "Audit")],
+          [14, "name_tag", local("HMAC 假名", "HMAC pseudonym")], [15, "enchanted_book", local("允许的证据信号", "Allowed signals")], [16, "ender_eye", local("复核范围", "Review scope")],
+          [19, "paper", "IP"], [20, "oak_sign", local("原物品名", "Original item name")], [21, "writable_book", "Lore"],
+          [23, "book", "NBT"], [24, "bundle", local("原物品", "Original item")], [25, "name_tag", local("原始身份", "Original identity")],
+          ...[28, 29, 30, 32, 33, 34].map(slot => [slot, "barrier", local("不发送", "Excluded")]),
+          back, [48, "written_book", local("本地审计记录", "Audit log")], [50, "enchanted_book", local("可发送证据", "Allowed evidence")],
+          [52, "emerald", local("请求建议", "Request advice"), [gold(local("风险案件 RM-1042 · 默认关闭", "RM-1042 · Off by default")),
+            local("仅发送 HMAC 假名与允许的信号", "Only HMAC aliases and allowed signals"), red(local("不发送 IP、原物品名、Lore 或 NBT", "No IP, item name, Lore or NBT")),
+            green(local("确认范围后请求一次建议", "Confirm scope for one request"))]]
+        ]),
+        "custom-theme": gui(local("自有主题 · 新增页面", "Custom Theme · New Pages"), local([
+          "[KiteMarket] 主题可自定义界面样式。", "报价、权限和操作结果仍由服务端决定。"
+        ], ["[KiteMarket] Themes cannot change quotes, permissions or results."]), [
+          [2, "enchanted_book", local("整包内容（已选）", "Bundle (selected)")], [4, "nether_star", local("我的收藏", "Favorites")], [6, "chest_minecart", local("本页领取", "Page claims")],
+          ...stacks(10, [["diamond_helmet"], ["diamond_chestplate"], ["diamond_boots"], ["diamond_sword"], ["bow"], ["arrow", 64], ["arrow", 32]]),
+          ...stacks(19, [["diamond_pickaxe"], ["diamond_axe"], ["water_bucket"], ["compass_16"], ["map"], ["spyglass"], ["firework_rocket", 24]]),
+          ...stacks(28, [["golden_carrot", 32], ["golden_apple", 4], ["bread", 16], ["ender_pearl", 8], ["experience_bottle", 24], ["enchanted_book"], ["enchanted_book"]]),
+          back, [48, "bundle", local("打开整包预览", "Open bundle preview")], [50, "nether_star", local("收藏订单", "Favorite order")],
+          [52, "emerald", local("确认本页领取", "Confirm page claims"), [gold(local("当前页签：整包内容", "Selected: Bundle")),
+            local("仅处理本页已选资产", "Only selected page entries"), local("逐笔检查背包空间", "Check space per entry"), green(local("点击确认本页领取", "Click to confirm page claims"))]]
+        ]),
+        "npc-entry": gui(local("集市入口", "Market Entry"), local([
+          "[Citizens] 已登记 NPC #12，右键 NPC 打开集市首页；", "不会自动充值、购买、供货或竞拍。"
+        ], ["[Citizens] Right-click NPC #12 to open the market.", "No automatic deposits, purchases, supplies or bids."]), [
+          [2, "oak_sign", local("市场帮助", "Help")], [4, "compass_16", local("集市首页", "Market home")], [6, "map", local("社区", "Community")],
+          [10, "gold_ingot", local("一口价", "Fixed price")], [11, "writable_book", local("收购", "Buy orders")], [12, "clock_00", local("竞拍", "Auctions")],
+          [13, "bundle", local("整包", "Bundles")], [14, "chest_minecart", local("领取箱", "Claims")], [15, "ender_eye", local("个人中心", "Profile")], [16, "nether_star", local("我的收藏", "Favorites")],
+          ...stacks(19, [["diamond", 8], ["iron_ingot", 32], ["diamond_sword"], ["enchanted_book"], ["golden_apple", 4], ["ender_pearl", 12], ["amethyst_shard", 16]]),
+          ...stacks(28, [["emerald", 6], ["copper_ingot", 48], ["diamond_pickaxe"], ["experience_bottle", 24], ["bread", 16], ["firework_rocket", 32], ["quartz", 8]]),
+          [46, "barrier", local("关闭", "Close")], [48, "paper", local("我的挂单", "Listings")], [50, "spyglass", local("保存搜索", "Searches")],
+          [52, "emerald", local("集市首页", "Market home"), [gold(local("一口价、收购与竞拍", "Listings, buy orders and auctions")),
+            local("领取箱、个人中心与我的收藏", "Claims, profile and favorites"), green(local("点击浏览市场订单", "Click to browse orders"))]]
+        ]),
+        scoreboard: {
+          kind: "scoreboard",
+          [lang]: {
+            title: "KiteMarket",
+            chat: local(["[KiteMarket] PlaceholderAPI 仅用于显示，", "不用于扣款或权限判断。"], ["[KiteMarket] PlaceholderAPI is for display only."]),
+            rows: [[local("市场状态", "Market state"), "READY", "ready"], [local("coins 可用", "coins available"), "1,280.00", "available"],
+              [local("coins 冻结", "coins frozen"), "240.00", "frozen"], [local("LuckPerms 主组", "LuckPerms primary"), "member", "group"]]
+          }
+        }
+      };
+    }
+
     const SCENES = {
       "arcpass-main": {
         kind: "gui",
-        zh: { title: "ArcPass 战斗通行证", inventory: "物品栏", chat: ["[ArcPass] 赛季通行证菜单已打开。", "提示：悬停查看等级与奖励示意；按 T 输入 /market。"], slots: [[4,"experience_bottle","赛季等级",["当前等级：Lv.12","本季通行证进度","数据仅作示意"]],[19,"emerald","等级奖励",["达到对应等级后可领取","奖励内容仅作示意"]],[20,"emerald","等级奖励",["赛季奖励入口","奖励内容仅作示意"]],[21,"emerald","等级奖励",["赛季奖励入口","奖励内容仅作示意"]],[22,"paper","任务列表",["查看本赛季任务","完成任务推进通行证"]],[24,"chest","奖励预览",["查看赛季奖励","奖励内容仅作示意"]],[28,"gold_ingot","赛季进度",["当前等级：Lv.12","进度仅作示意"]],[45,"barrier","关闭菜单",["点击关闭箱子菜单"]],[49,"clock","赛季总览",["通行证进度入口"]]] },
-        en: { title: "ArcPass Battle Pass", inventory: "Inventory", chat: ["[ArcPass] Battle Pass menu opened.", "Tip: hover for illustrative level and rewards; press T and type /market."], slots: [[4,"experience_bottle","Season Level",["Current level: Lv.12","Season pass progress","Illustrative data"]],[19,"emerald","Level Reward",["Claim after reaching its level","Illustrative reward contents"]],[20,"emerald","Level Reward",["Season reward entry","Illustrative reward contents"]],[21,"emerald","Level Reward",["Season reward entry","Illustrative reward contents"]],[22,"paper","Quest List",["View this season's quests","Complete quests to progress"]],[24,"chest","Reward Preview",["View season rewards","Illustrative contents"]],[28,"gold_ingot","Season Progress",["Current level: Lv.12","Illustrative progress"]],[45,"barrier","Close Menu",["Click to close the chest menu"]],[49,"clock","Season Overview",["Battle Pass progress entry"]]] }
+        zh: { title: "ArcPass 战斗通行证", inventory: "物品栏", chat: ["[ArcPass] 赛季通行证菜单已打开。", "提示：悬停查看等级与奖励示意；按 T 输入 /market。"], slots: [[4,"experience_bottle","赛季等级",["当前等级：Lv.12","本季通行证进度","数据仅作示意"]],[19,"emerald","等级奖励",["达到对应等级后可领取","奖励内容仅作示意"]],[20,"emerald","等级奖励",["赛季奖励入口","奖励内容仅作示意"]],[21,"emerald","等级奖励",["赛季奖励入口","奖励内容仅作示意"]],[22,"paper","任务列表",["查看本赛季任务","完成任务推进通行证"]],[24,"chest_minecart","奖励预览",["查看赛季奖励","奖励内容仅作示意"]],[28,"gold_ingot","赛季进度",["当前等级：Lv.12","进度仅作示意"]],[45,"barrier","关闭菜单",["点击关闭箱子菜单"]],[49,"clock_00","赛季总览",["通行证进度入口"]]] },
+        en: { title: "ArcPass Battle Pass", inventory: "Inventory", chat: ["[ArcPass] Battle Pass menu opened.", "Tip: hover for illustrative level and rewards; press T and type /market."], slots: [[4,"experience_bottle","Season Level",["Current level: Lv.12","Season pass progress","Illustrative data"]],[19,"emerald","Level Reward",["Claim after reaching its level","Illustrative reward contents"]],[20,"emerald","Level Reward",["Season reward entry","Illustrative reward contents"]],[21,"emerald","Level Reward",["Season reward entry","Illustrative reward contents"]],[22,"paper","Quest List",["View this season's quests","Complete quests to progress"]],[24,"chest_minecart","Reward Preview",["View season rewards","Illustrative contents"]],[28,"gold_ingot","Season Progress",["Current level: Lv.12","Illustrative progress"]],[45,"barrier","Close Menu",["Click to close the chest menu"]],[49,"clock_00","Season Overview",["Battle Pass progress entry"]]] }
       },
       "market-home": {
         kind: "gui",
-        zh: { title: "KiteMarket · 风筝集市", inventory: "物品栏", chat: ["[KiteMarket] 集市首页已打开。", "价格与余额均为示意；按 T 输入 /arcpass。"], slots: [[0,"iron_ingot","一口价市场",["浏览玩家一口价商品","价格仅作示意"]],[4,"sign","收购市场",["查看玩家收购单","参考价格仅作示意"]],[8,"ender_chest","个人中心",["查看个人市场信息"]],[20,"chest","领取箱",["查看待领取物品"]],[24,"gold_ingot","钱包 · 金币",["余额：64 金币（示意）","钱包与交易余额"]],[31,"diamond","竞拍市场",["浏览正在进行的竞拍","出价与价格仅作示意"]],[36,"paper","我的挂单",["查看和管理自己的挂单"]],[44,"emerald","我的收藏",["查看收藏的商品"]]] },
-        en: { title: "KiteMarket · Player Market", inventory: "Inventory", chat: ["[KiteMarket] Market home opened.", "Prices and balance are illustrative; press T and type /arcpass."], slots: [[0,"iron_ingot","Fixed-Price Market",["Browse fixed-price listings","Prices are illustrative"]],[4,"sign","Buy Orders",["View player buy orders","Reference prices are illustrative"]],[8,"ender_chest","My Account",["View your market account"]],[20,"chest","Claim Box",["View items waiting to be claimed"]],[24,"gold_ingot","Wallet · Coins",["Balance: 64 coins (illustrative)","Wallet and trade balance"]],[31,"diamond","Auctions",["Browse active auctions","Bids and prices are illustrative"]],[36,"paper","My Listings",["View and manage your listings"]],[44,"emerald","Favorites",["View saved listings"]]] }
+        zh: { title: "KiteMarket · 风筝集市", inventory: "物品栏", chat: ["[KiteMarket] 集市首页已打开。", "价格与余额均为示意；按 T 输入 /arcpass。"], slots: [[0,"iron_ingot","一口价市场",["浏览玩家一口价商品","价格仅作示意"]],[4,"oak_sign","收购市场",["查看玩家收购单","参考价格仅作示意"]],[8,"ender_eye","个人中心",["查看个人市场信息"]],[20,"chest_minecart","领取箱",["查看待领取物品"]],[24,"gold_ingot","钱包 · 金币",["余额：64 金币（示意）","钱包与交易余额"]],[31,"diamond","竞拍市场",["浏览正在进行的竞拍","出价与价格仅作示意"]],[36,"paper","我的挂单",["查看和管理自己的挂单"]],[44,"emerald","我的收藏",["查看收藏的商品"]]] },
+        en: { title: "KiteMarket · Player Market", inventory: "Inventory", chat: ["[KiteMarket] Market home opened.", "Prices and balance are illustrative; press T and type /arcpass."], slots: [[0,"iron_ingot","Fixed-Price Market",["Browse fixed-price listings","Prices are illustrative"]],[4,"oak_sign","Buy Orders",["View player buy orders","Reference prices are illustrative"]],[8,"ender_eye","My Account",["View your market account"]],[20,"chest_minecart","Claim Box",["View items waiting to be claimed"]],[24,"gold_ingot","Wallet · Coins",["Balance: 64 coins (illustrative)","Wallet and trade balance"]],[31,"diamond","Auctions",["Browse active auctions","Bids and prices are illustrative"]],[36,"paper","My Listings",["View and manage your listings"]],[44,"emerald","Favorites",["View saved listings"]]] }
       },
-      "saved-search": {
-        kind: "gui",
-        zh: { title: "保存搜索 · 订阅", inventory: "物品栏", chat: ["[KiteMarket] 保存搜索页面已打开。", "筛选、价格和余额均为示意。"], tooltipSlot: 4, slots: [[0,"paper","保存搜索",["已保存：钻石收购","运行搜索查看当前订单"]],[4,"diamond","钻石 · coins",["材料：钻石","币种：coins","价格：10–24"]],[8,"clock","运行搜索",["读取当前真实订单","不会固定保存时结果"]],[20,"emerald","订阅匹配订单",["状态：已开启","仅接收后续新匹配"]],[24,"sign","筛选条件",["单品 / 整包","排序：最新"]],[31,"gold_ingot","价格范围",["最低：10","最高：24"]],[44,"barrier","返回社区",["关闭此页面"]]] },
-        en: { title: "Saved Search · Subscribe", inventory: "Inventory", chat: ["[KiteMarket] Saved-search page opened.", "Filters, prices and balances are illustrative."], tooltipSlot: 4, slots: [[0,"paper","Saved Search",["Saved: diamond buy order","Run the search for current orders"]],[4,"diamond","Diamond · coins",["Material: diamond","Currency: coins","Price: 10–24"]],[8,"clock","Run Search",["Read current orders","Saved results are not fixed"]],[20,"emerald","Subscribe to Matches",["Status: enabled","Only future matches"]],[24,"sign","Filters",["Single item / bundle","Sort: newest"]],[31,"gold_ingot","Price Range",["Minimum: 10","Maximum: 24"]],[44,"barrier","Back to Community",["Close this page"]]] }
-      },
-      "claims-final": {
-        kind: "gui",
-        zh: { title: "批量领取 · 最终确认", inventory: "物品栏", chat: ["[KiteMarket] 当前页领取确认已打开。", "只处理本页已选资产，空间不足项会保留。"], tooltipSlot: 4, slots: [[0,"chest","当前页已选资产",["共2笔待领资产"]],[1,"diamond","钻石 ×4",["来源：购买订单","状态：待领取"],4],[2,"iron_ingot","铁锭 ×16",["来源：供货结算","状态：待领取"],16],[4,"emerald","领取所选资产",["合计：2笔 / 20件","逐笔检查背包空间","确认后开始领取"]],[7,"paper","领取说明",["空间不足项保留在领取箱","UNKNOWN 时停止后续"]],[8,"barrier","取消",["返回选择页面"]]] },
-        en: { title: "Batch Claims · Confirm", inventory: "Inventory", chat: ["[KiteMarket] Current-page claim confirmation opened.", "Only selected entries on this page are processed."], tooltipSlot: 4, slots: [[0,"chest","Selected Assets",["2 claimable entries"]],[1,"diamond","Diamond ×4",["Source: purchase order","Status: claimable"],4],[2,"iron_ingot","Iron ×16",["Source: supply settlement","Status: claimable"],16],[4,"emerald","Claim Selected Assets",["Total: 2 entries / 20 items","Check inventory per entry","Start claiming after confirm"]],[7,"paper","Claim Notes",["Items stay in claims if space is low","Stop after UNKNOWN"]],[8,"barrier","Cancel",["Return to selection"]]] }
-      },
-      "bundle-auction": {
-        kind: "gui",
-        zh: { title: "整包竞拍 · 出价", inventory: "物品栏", chat: ["[KiteMarket] 整包内容与出价确认。", "整包不可拆分，金额仅作示意。"], tooltipSlot: 4, slots: [[0,"chest","整包内容",["不可拆分的完整整包"]],[1,"diamond","钻石",["整包条目 1"],2],[2,"iron_ingot","铁锭",["整包条目 2"],16],[3,"emerald","绿宝石",["整包条目 3"],8],[4,"gold_ingot","整包出价",["当前出价：48 coins","最低加价：4 coins","需要冻结：48 coins"],48],[5,"paper","资金冻结说明",["领先时冻结出价","被超价后按结果解冻"]],[7,"barrier","取消",["返回拍卖详情"]],[8,"emerald","确认出价",["提交前再次核对整包内容"]]] },
-        en: { title: "Bundle Auction · Bid", inventory: "Inventory", chat: ["[KiteMarket] Bundle contents and bid confirmation.", "The bundle is indivisible; amounts are illustrative."], tooltipSlot: 4, slots: [[0,"chest","Bundle Contents",["One indivisible bundle"]],[1,"diamond","Diamond",["Bundle entry 1"],2],[2,"iron_ingot","Iron",["Bundle entry 2"],16],[3,"emerald","Emerald",["Bundle entry 3"],8],[4,"gold_ingot","Bundle Bid",["Current bid: 48 coins","Minimum increment: 4 coins","Funds to reserve: 48 coins"],48],[5,"paper","Reserved Funds",["Funds reserve while leading","Released after the result"]],[7,"barrier","Cancel",["Return to auction details"]],[8,"emerald","Confirm Bid",["Recheck the full bundle before submit"]]] }
-      },
-      "imported-orders": {
-        kind: "gui",
-        zh: { title: "导入复核 · 订单与资产", inventory: "物品栏", chat: ["[KiteMarket] 导入报告复核页面。", "订单、内容、总价与拥有者均为示意。"], tooltipSlot: 5, slots: [[0,"chest","导入整包复核",["报告：zah-copy","状态：待确认"]],[1,"diamond","钻石",["订单：固定价整包","领取人：买家"],4],[2,"iron_ingot","铁锭",["整包内容","数量：16"],16],[3,"paper","纸",["整包内容","数量：32"],32],[4,"gold_ingot","整包总价",["原始总价：72 coins","不发行历史收益"],72],[5,"emerald","领取资产",["拥有者：实际买家","apply 后进入领取箱"]],[7,"sign","订单状态",["已导入，等待复核","使用报告摘要确认"]],[8,"barrier","返回",["保留在导入复核流程"]]] },
-        en: { title: "Import Review · Orders", inventory: "Inventory", chat: ["[KiteMarket] Import report review page.", "Orders, contents, totals and owners are illustrative."], tooltipSlot: 5, slots: [[0,"chest","Imported Bundle Review",["Report: zah-copy","Status: awaiting confirmation"]],[1,"diamond","Diamond",["Fixed-price bundle","Claim owner: buyer"],4],[2,"iron_ingot","Iron",["Bundle content","Quantity: 16"],16],[3,"paper","Paper",["Bundle content","Quantity: 32"],32],[4,"gold_ingot","Bundle Total",["Original total: 72 coins","No historical income issuance"],72],[5,"emerald","Claim Asset",["Owner: actual buyer","Moves to claims after apply"]],[7,"sign","Order Status",["Imported, awaiting review","Confirm with the report digest"]],[8,"barrier","Back",["Stay in import review"]]] }
-      },
-      "scoreboard": {
-        kind: "illustration",
-        illustration: {
-          type: "scoreboard",
-          zh: { title: "KiteMarket", subtitle: "PlaceholderAPI 计分板显示", rows: [["市场状态", "READY"], ["coins 可用", "1,280.00"], ["coins 冻结", "240.00"], ["LuckPerms 主组", "member"]], note: "值来自只读缓存；数值仅作示意。" },
-          en: { title: "KiteMarket", subtitle: "PlaceholderAPI scoreboard", rows: [["Market state", "READY"], ["coins available", "1,280.00"], ["coins frozen", "240.00"], ["LuckPerms primary", "member"]], note: "Read-only cached display; values are illustrative." }
-        },
-        zh: { title: "计分板市场信息", inventory: "物品栏", chat: ["[KiteMarket] 计分板信息示意。", "PlaceholderAPI 显示不用于扣款或权限判断。"], slots: [] },
-        en: { title: "Market Scoreboard", inventory: "Inventory", chat: ["[KiteMarket] Scoreboard illustration.", "PlaceholderAPI display is not an authorization proof."], slots: [] }
-      },
-      "npc-entry": {
-        kind: "illustration",
-        illustration: {
-          type: "npc",
-          zh: { name: "集市引导员", id: "Citizens NPC #12", title: "NPC 集市入口", instruction: "右键已登记 NPC，打开正常集市首页。", note: "不会自动充值、购买、供货或竞拍。" },
-          en: { name: "Market Guide", id: "Citizens NPC #12", title: "NPC Market Entry", instruction: "Right-click the registered NPC to open the normal market home.", note: "It does not deposit, buy, supply or bid automatically." }
-        },
-        zh: { title: "NPC 集市入口", inventory: "物品栏", chat: ["[Citizens] 已登记 NPC #12。", "右键仅打开集市入口。"], slots: [] },
-        en: { title: "NPC Market Entry", inventory: "Inventory", chat: ["[Citizens] Registered NPC #12.", "Right-click only opens the market entry."], slots: [] }
-      },
-      "cloud-review": {
-        kind: "illustration",
-        illustration: {
-          type: "cloud",
-          zh: { title: "云端复核", subtitle: "管理员手动请求 · 受限证据", status: "默认关闭", case: "风险案件 RM-1042", evidence: "HMAC 假名 + 允许的证据信号", excluded: "不发送 IP / 原物品名称 / Lore / NBT", action: "确认范围后请求一次建议", note: "云端建议仅供管理员复核，不执行市场操作。" },
-          en: { title: "Optional Cloud Review", subtitle: "Manual administrator request · constrained evidence", status: "Disabled by default", case: "Risk case RM-1042", evidence: "HMAC pseudonym + allowed evidence signals", excluded: "No IP / original item names / lore / NBT", action: "Confirm scope, then request one advice result", note: "Cloud advice is for administrator review only; it executes no market action." }
-        },
-        zh: { title: "云端复核", inventory: "物品栏", chat: ["[KiteMarket] 云端复核界面示意。", "本地案件与审计记录仍然保留。"], slots: [] },
-        en: { title: "Cloud Review", inventory: "Inventory", chat: ["[KiteMarket] Cloud review illustration.", "Local cases and audit records remain available."], slots: [] }
-      },
-      "custom-theme": {
-        kind: "illustration",
-        illustration: {
-          type: "theme",
-          zh: { title: "自有主题 · 新增页面", subtitle: "独立样式，复用已登记服务端动作", tabs: ["整包内容", "我的收藏", "本页领取"], active: 0, sections: [["整包内容", "查看真实物品、数量与整包总价。"], ["页面动作", "收藏、确认和当前页领取继续使用原版限制。"]], actions: ["打开整包预览", "收藏订单", "确认本页领取"], note: "界面样式可自定义；服务端报价、权限和结果不由主题改变。" },
-          en: { title: "Independent Theme · New Pages", subtitle: "Custom styling with registered server-side actions", tabs: ["Bundle contents", "Favorites", "Claim current page"], active: 0, sections: [["Bundle contents", "View real items, quantities and the bundle total."], ["Page actions", "Favorites, confirmation and current-page claims keep vanilla limits."]], actions: ["Open bundle preview", "Favorite order", "Confirm current-page claims"], note: "Themes may change presentation, not server quotes, permissions or results." }
-        },
-        zh: { title: "自有主题页面", inventory: "物品栏", chat: ["[KiteMarket] 自有主题页面示意。", "页面样式与服务端动作边界分离。"], slots: [] },
-        en: { title: "Independent Theme", inventory: "Inventory", chat: ["[KiteMarket] Independent theme illustration.", "Presentation stays separate from server-side actions."], slots: [] }
-      }
+      ...marketScenes()
     };
 
     const state = {
@@ -631,18 +590,12 @@
       level: 12,
       claimed: new Set(),
       inventory: [
-        { id: "bread", count: 4 }, null, { id: "iron_ingot", count: 8 },
-        { id: "paper", count: 16 }, null, { id: "emerald", count: 2 },
-        null, null, null,
-        { id: "bread", count: 2 }, { id: "iron_ingot", count: 3 }, null,
-        { id: "diamond", count: 1 }, null, null, null, null, null,
-        null, null, null, null, null, null, null, null, null,
-        { id: "diamond_sword", count: 1 }, { id: "bread", count: 5 },
-        { id: "emerald", count: 3 }, { id: "iron_ingot", count: 12 },
-        { id: "paper", count: 8 }, { id: "amethyst_shard", count: 4 },
-        { id: "enchanted_book", count: 1 }, { id: "diamond", count: 2 },
-        { id: "nether_star", count: 1 }
-      ]
+        ["coal", 32], ["iron_ingot", 8], ["copper_ingot", 14], null, ["lapis_lazuli", 18], null, null, ["book", 3], ["feather", 6],
+        ["diamond_pickaxe"], ["diamond_axe"], ["bow"], ["arrow", 44], null, ["ender_pearl", 5], null, null, ["map"],
+        ["water_bucket"], null, ["golden_carrot", 16], null, null, null, ["firework_rocket", 32], ["apple", 3], null,
+        ["diamond_sword"], ["bread", 5], ["emerald", 3], ["iron_ingot", 12], ["paper", 8], ["amethyst_shard", 4],
+        ["enchanted_book"], ["diamond", 2], ["nether_star"]
+      ].map(stack => stack && { id: stack[0], count: stack[1] ?? 1 })
     };
 
     const rewards = [
@@ -670,12 +623,8 @@
     ];
 
     function setPixelScale() {
-      const scale = window.innerHeight >= 940 ? 3 : window.innerHeight >= 540 ? 2 : 1;
+      const scale = window.innerHeight >= 860 ? 3 : window.innerHeight >= 540 ? 2 : 1;
       document.documentElement.style.setProperty("--pixel-scale", String(scale));
-      document.documentElement.style.setProperty("--hotbar-bottom", `${6 * scale}px`);
-      document.documentElement.style.setProperty("--health-bottom", `${53 * scale}px`);
-      document.documentElement.style.setProperty("--xp-bottom", `${46 * scale}px`);
-      document.documentElement.style.setProperty("--level-bottom", `${46 * scale}px`);
     }
 
     function addChat(html) {
@@ -736,40 +685,42 @@
     }
 
     function makeContainerContents() {
+      const scene = currentScene();
       const contents = new Array(54).fill(null);
-      for (const [slot, id, name, lore, count] of currentScene().slots) {
-        contents[slot] = { id, count: count ?? (id === "gold_ingot" ? state.balance : 1), name, lore: lore.map((text) => ({ text })), rarity: itemData[id]?.rarity };
+      if (scene.framed) contents.fill({ id: "gray_stained_glass", name: " " });
+      for (const [slot, id, name, lore = [], count = !scene.framed && id === "gold_ingot" ? state.balance : 1] of scene.slots) {
+        contents[slot] = { id, count, name, lore: lore.map(entry => typeof entry === "string" ? { text: entry } : entry), rarity: itemData[id]?.rarity };
       }
-      contents[53] = state.sceneKey === "arcpass-main"
-        ? { id: "emerald", name: lang === "zh" ? "前往 KiteMarket" : "Open KiteMarket", lore: [{ text: lang === "zh" ? "点击切换场景" : "Click to switch scene" }], action: "open-market" }
-        : { id: "experience_bottle", name: lang === "zh" ? "返回 ArcPass" : "Return to ArcPass", lore: [{ text: lang === "zh" ? "点击切换场景" : "Click to switch scene" }], action: "open-arcpass" };
+      if (state.sceneKey === "arcpass-main" || state.sceneKey === "market-home") {
+        contents[53] = state.sceneKey === "arcpass-main"
+          ? { id: "emerald", name: lang === "zh" ? "前往 KiteMarket" : "Open KiteMarket", action: "open-market" }
+          : { id: "experience_bottle", name: lang === "zh" ? "返回 ArcPass" : "Return to ArcPass", action: "open-arcpass" };
+      }
       return contents;
     }
 
     function renderIllustration() {
-      const definition = currentDefinition();
-      const isIllustration = definition.kind === "illustration";
-      game.classList.toggle("illustration-scene", isIllustration);
-      game.classList.toggle("menu-open", !isIllustration);
-      sceneIllustration.classList.toggle("illustration-visible", isIllustration);
+      const board = currentDefinition().kind === "scoreboard";
+      game.classList.toggle("menu-open", !board);
+      sceneIllustration.hidden = !board;
+      if (!board) return;
+      const data = currentScene();
       sceneIllustration.replaceChildren();
-      if (!isIllustration) return;
-
-      const illustration = definition.illustration;
-      const data = illustration[lang];
-      const mark = lang === "zh" ? "界面示意" : "Interface illustration";
-      if (illustration.type === "scoreboard") {
-        sceneIllustration.innerHTML = `<div class="illustration-mark">${mark}</div><div class="illustration-card illustration-scoreboard"><div class="illustration-kicker">PLACEHOLDERAPI</div><h2 class="scoreboard-heading">${escapeHtml(data.title)}</h2><p>${escapeHtml(data.subtitle)}</p><div class="scoreboard-rule"></div>${data.rows.map(([label, value]) => `<div class="scoreboard-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`).join("")}<div class="scoreboard-rule"></div><p class="illustration-note">${escapeHtml(data.note)}</p></div>`;
-      } else if (illustration.type === "npc") {
-        sceneIllustration.innerHTML = `<div class="illustration-mark">${mark}</div><div class="illustration-npc"><div class="npc-figure"><div class="npc-label">${escapeHtml(data.id)}</div><div class="npc-head"><span class="npc-eye left"></span><span class="npc-eye right"></span><span class="npc-nose"></span></div><div class="npc-body"></div><div class="npc-arm left"></div><div class="npc-arm right"></div><div class="npc-leg left"></div><div class="npc-leg right"></div></div><div class="illustration-card npc-info"><div class="illustration-kicker">CITIZENS</div><h2>${escapeHtml(data.title)}</h2><p>${escapeHtml(data.name)} · ${escapeHtml(data.id)}</p><p>${escapeHtml(data.instruction)}</p><div class="npc-action">${lang === "zh" ? "右键打开 KiteMarket" : "Right-click to open KiteMarket"}</div><p class="illustration-note">${escapeHtml(data.note)}</p></div></div>`;
-      } else if (illustration.type === "cloud") {
-        sceneIllustration.innerHTML = `<div class="illustration-mark">${mark}</div><div class="illustration-card illustration-cloud"><div class="cloud-header"><div><div class="illustration-kicker">RISK REVIEW</div><h2>${escapeHtml(data.title)}</h2><p>${escapeHtml(data.subtitle)}</p></div><div class="cloud-status">${escapeHtml(data.status)}</div></div><div class="cloud-grid"><div class="cloud-field"><strong>${lang === "zh" ? "案件" : "Case"}</strong><span>${escapeHtml(data.case)}</span></div><div class="cloud-field"><strong>${lang === "zh" ? "可发送证据" : "Allowed evidence"}</strong><span>${escapeHtml(data.evidence)}</span></div><div class="cloud-field"><strong>${lang === "zh" ? "明确排除" : "Explicitly excluded"}</strong><span>${escapeHtml(data.excluded)}</span></div><div class="cloud-field"><strong>${lang === "zh" ? "边界" : "Boundary"}</strong><span>${lang === "zh" ? "每案仍需管理员确认" : "Administrator confirmation per case"}</span></div></div><div class="cloud-action">${escapeHtml(data.action)}</div><p class="illustration-note">${escapeHtml(data.note)}</p></div>`;
-      } else if (illustration.type === "theme") {
-        const tabs = data.tabs.map((tab, index) => `<span class="theme-tab${index === data.active ? " active" : ""}">${escapeHtml(tab)}</span>`).join("");
-        const sections = data.sections.map(([title, text]) => `<div class="theme-section"><h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p></div>`).join("");
-        const actions = data.actions.map((action, index) => `<span class="theme-action${index === data.actions.length - 1 ? " secondary" : ""}">${escapeHtml(action)}</span>`).join("");
-        sceneIllustration.innerHTML = `<div class="illustration-mark">${mark}</div><div class="illustration-card illustration-theme"><div class="illustration-kicker">ITEMSADDER THEME</div><h2>${escapeHtml(data.title)}</h2><p>${escapeHtml(data.subtitle)}</p><div class="theme-tabs">${tabs}</div><div class="theme-content">${sections}</div><div class="theme-actions">${actions}</div><p class="illustration-note">${escapeHtml(data.note)}</p></div>`;
-      }
+      const title = document.createElement("div");
+      title.className = "objective";
+      title.textContent = data.title;
+      sceneIllustration.append(title);
+      data.rows.forEach(([label, value, color], index) => {
+        const line = document.createElement("div");
+        const score = document.createElement("span");
+        score.className = "row-score";
+        score.textContent = data.rows.length - index;
+        const amount = document.createElement("span");
+        amount.className = color;
+        amount.textContent = value;
+        line.append(score, label, " ", amount);
+        sceneIllustration.append(line);
+      });
     }
 
     function renderGui() {
@@ -779,6 +730,8 @@
       storageSlots.replaceChildren();
       contents.forEach((item, index) => {
         const slot = createSlot(index, "storage");
+        slot.classList.toggle("selected", state.sceneKey === "custom-theme" && index === 2);
+        slot.classList.toggle("hovered", currentScene().tooltipSlot === index);
         if (item) putItem(slot, item);
         storageSlots.append(slot);
       });
@@ -814,7 +767,6 @@
     }
 
     function renderProgress() {
-      const scale = Number(getComputedStyle(document.documentElement).getPropertyValue("--pixel-scale")) || 2;
       xpFill.style.width = `${182 * state.xp}px`;
       xpFill.style.height = "5px";
       xpFill.firstElementChild.style.width = `${182 * state.xp}px`;
@@ -833,12 +785,11 @@
         food.setAttribute("aria-hidden", "true");
         document.getElementById("food").append(food);
       }
-      document.documentElement.style.setProperty("--level-bottom", `${46 * scale}px`);
     }
 
     function renderAll() {
       renderIllustration();
-      renderGui();
+      if (currentDefinition().kind === "gui") renderGui();
       renderHotbar();
       renderProgress();
       requestAnimationFrame(() => {
@@ -846,7 +797,9 @@
         if (tooltipSlot == null || currentDefinition().kind !== "gui") return;
         const button = storageSlots.querySelector(`[data-index="${tooltipSlot}"]`);
         if (!button?.dataset.item) return;
-        showTooltip({ clientX: window.innerWidth / 2 - 250, clientY: window.innerHeight / 2 + 60 }, JSON.parse(button.dataset.item));
+        const bounds = button.getBoundingClientRect();
+        const anchor = Math.max(bounds.right, containerWindow.getBoundingClientRect().right - 21);
+        showTooltip({ clientX: anchor, clientY: bounds.top + 24 }, JSON.parse(button.dataset.item));
       });
     }
 
@@ -937,6 +890,7 @@
         line.textContent = entry.text;
         tooltip.append(line);
       }
+      if (currentScene().framed) return;
       const count = document.createElement("div");
       count.className = "tooltip-line";
       count.textContent = lang === "zh" ? `数量：${item.count || 1}` : `Count: ${item.count || 1}`;
@@ -945,10 +899,10 @@
 
     function positionTooltip(event) {
       const margin = 10;
-      const gap = 16;
+      const gap = 36;
       const rect = tooltip.getBoundingClientRect();
       let x = event.clientX + gap;
-      let y = event.clientY + gap;
+      let y = event.clientY - gap;
       if (x + rect.width + margin > window.innerWidth) x = event.clientX - rect.width - gap;
       if (y + rect.height + margin > window.innerHeight) y = event.clientY - rect.height - gap;
       tooltip.style.left = `${Math.max(margin, x)}px`;
