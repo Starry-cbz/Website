@@ -7,6 +7,7 @@ keywords: ["ArcPass", "Minecraft", "battle pass", "Paper", "Spigot", "Folia", "q
 ---
 
 import { LandingHero, ActionLinks, MediaGallery, LandingFooter } from "/snippets/landing.jsx";
+import { ScreenshotPlaceholder } from "/snippets/screenshot-placeholder.jsx";
 
 <div className="km-landing">
   <LandingHero
@@ -48,8 +49,8 @@ import { LandingHero, ActionLinks, MediaGallery, LandingFooter } from "/snippets
       { src: "/images/arcpass/scenes/S07.gif", caption: "Leaderboard" }
     ]} />
     <h3 id="screenshots">Screenshots</h3>
+    <ScreenshotPlaceholder image="/images/arcpass/screenshot-main-menu.png" title="Main menu" demo="arcpass-main" aspectRatio="16 / 9" lang="en" />
     <MediaGallery images={[
-      { src: "/images/arcpass/screenshot-main-menu.png", caption: "Main menu" },
       { src: "/images/arcpass/screenshot-reward-track.png", caption: "Reward track" },
       { src: "/images/arcpass/screenshot-quest-list.png", caption: "Quest list" },
       { src: "/images/arcpass/screenshot-leaderboard.png", caption: "Leaderboard" },

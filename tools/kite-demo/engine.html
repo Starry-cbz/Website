@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="ArcPass 与 KiteMarket 的 Minecraft 箱子菜单演示" />
+  <title>Minecraft · ArcPass / KiteMarket</title>
+  <style>
+    @font-face {
+      font-family: "MC Bitmap";
+      src: url(__FONT_MC__) format("woff2");
+    }
+
+    @font-face {
+      font-family: "Kite Pixel CJK";
+      src: url(__FONT_CJK__) format("woff2");
+    }
+
+    :root {
+      color-scheme: dark;
+      font-family: "MC Bitmap", "Kite Pixel CJK", monospace;
+      font-synthesis: none;
+      font-kerning: none;
+      --pixel-scale: 2;
+      --gui-scale: var(--pixel-scale);
+      --hotbar-bottom: 12px;
+      --health-bottom: 106px;
+      --xp-bottom: 92px;
+      --level-bottom: 92px;
+      --text-shadow: 2px 2px 0 rgba(0, 0, 0, .72);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      min-width: 320px;
+      min-height: 520px;
+      margin: 0;
+      overflow: hidden;
+      background: #76b9dc;
+    }
+
+    body { user-select: none; }
+
+    button, input { font: inherit; }
+
+    .game {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      min-height: 520px;
+      overflow: hidden;
+      isolation: isolate;
+      color: #fff;
+      text-shadow: var(--text-shadow);
+      image-rendering: pixelated;
+    }
+
+    .world {
+      position: absolute;
+      inset: 0;
+      background: url(__BACKGROUND__) center / cover no-repeat;
+      image-rendering: auto;
+    }
+
+    .crosshair {
+      position: absolute;
+      z-index: 4;
+      top: 50%;
+      left: 50%;
+      width: 15px;
+      height: 15px;
+      transform: translate(-50%, -50%);
+      image-rendering: pixelated;
+    }
+
+    .shade {
+      position: absolute;
+      z-index: 5;
+      inset: 0;
+      background: rgba(0, 0, 0, .55);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .12s linear, visibility .12s linear;
+    }
+
+    .game.menu-open .shade { opacity: 1; visibility: visible; }
+    .game.menu-open .crosshair { opacity: 0; }
+
+    .container-layer {
+      position: absolute;
+      z-index: 6;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .game.menu-open .container-layer { opacity: 1; visibility: visible; pointer-events: auto; }
+
+    .container-window {
+      position: relative;
+      width: 176px;
+      height: 222px;
+      transform: scale(var(--pixel-scale));
+      transform-origin: center;
+      color: #f2f2f2;
+      background-image: url(__SPRITE:generic_54__);
+      background-size: calc(256px * var(--gui-scale)) calc(256px * var(--gui-scale));
+      background-position: 0 0;
+      background-repeat: no-repeat;
+      image-rendering: pixelated;
+      text-shadow: none;
+      pointer-events: auto;
+    }
+
+    .container-title, .inventory-label {
+      position: absolute;
+      left: 8px;
+      margin: 0;
+      color: #f2f2f2;
+      font-size: 8px;
+      line-height: 8px;
+      font-weight: 400;
+      white-space: nowrap;
+      text-shadow: .5px .5px 0 #0003;
+    }
+
+    .container-title { top: 6px; }
+    .inventory-label { top: 128px; }
+
+    .slot-button {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      appearance: none;
+      background: transparent;
+      cursor: default;
+    }
+
+    .slot-button.has-item { cursor: pointer; }
+    .slot-button:focus-visible { outline: 1px solid #fff; outline-offset: -1px; }
+    .slot-button:hover::after {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      background: #ffffff80;
+      pointer-events: none;
+    }
+
+    .slot-button .sprite {
+      position: absolute;
+      left: 1px;
+      top: 1px;
+      width: 16px;
+      height: 16px;
+      image-rendering: pixelated;
+      pointer-events: none;
+    }
+
+    .slot-count {
+      position: absolute;
+      z-index: 1;
+      right: 0;
+      bottom: 0;
+      color: #fff;
+      font-size: 8px;
+      line-height: 8px;
+      font-weight: 400;
+      text-align: right;
+      white-space: nowrap;
+      text-shadow: 1px 1px 0 #3f3f3f;
+      pointer-events: none;
+    }
+
+    .hud-bar, .xp-meter, .xp-level, .vitals {
+      position: absolute;
+      z-index: 7;
+      left: 50%;
+      transform: translateX(-50%) scale(var(--pixel-scale));
+      transform-origin: center bottom;
+      image-rendering: pixelated;
+      pointer-events: none;
+    }
+
+    .hud-bar {
+      bottom: var(--hotbar-bottom);
+      width: 182px;
+      height: 22px;
+    }
+
+    .hud-bar-base { position: absolute; inset: 0; width: 182px; height: 22px; }
+    .sprite { display: block; image-rendering: pixelated; background-repeat: no-repeat; }
+
+    .hotbar-selection {
+      position: absolute;
+      top: -1px;
+      left: -1px;
+      width: 24px;
+      height: 23px;
+    }
+
+    .hotbar-item {
+      position: absolute;
+      top: 3px;
+      width: 16px;
+      height: 16px;
+    }
+
+    .hotbar-item .sprite { width: 16px; height: 16px; }
+
+    .hotbar-item .slot-count {
+      right: -1px;
+      bottom: -1px;
+    }
+
+    .xp-meter {
+      bottom: var(--xp-bottom);
+      width: 182px;
+      height: 5px;
+    }
+
+    .xp-meter .sprite { position: absolute; inset: 0; width: 182px; height: 5px; }
+    .xp-fill { overflow: hidden; }
+    .xp-fill .sprite { max-width: none; }
+
+    .xp-level {
+      bottom: var(--level-bottom);
+      min-width: 26px;
+      color: #80ff20;
+      font-size: 8px;
+      line-height: 10px;
+      text-align: center;
+      text-shadow: 1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000;
+    }
+
+    .vitals {
+      bottom: var(--health-bottom);
+      display: flex;
+      justify-content: space-between;
+      width: 182px;
+      height: 9px;
+    }
+
+    .vital-strip { position: relative; display: flex; width: 82px; height: 9px; }
+    .vital-strip .sprite { width: 9px; height: 9px; margin-left: -1px; }
+    .vital-strip .sprite:first-child { margin-left: 0; }
+
+    .chat-log {
+      position: absolute;
+      z-index: 8;
+      left: 16px;
+      bottom: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      max-width: min(560px, calc(50vw - 91px * var(--pixel-scale) - 28px));
+      padding: 4px 7px 5px;
+      background: rgba(0, 0, 0, .5);
+      color: #fff;
+      font-size: 16px;
+      line-height: 20px;
+      text-shadow: var(--text-shadow);
+      pointer-events: auto;
+      cursor: text;
+    }
+
+    .chat-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .chat-line .gold { color: #ffff55; }
+    .chat-line .green { color: #55ff55; }
+    .chat-line .aqua { color: #55ffff; }
+    .chat-line .red { color: #ff5555; }
+    .chat-line .gray { color: #aaaaaa; }
+
+    .chat-entry {
+      position: absolute;
+      z-index: 10;
+      left: 14px;
+      bottom: 12px;
+      width: min(500px, calc(100vw - 28px));
+      height: 28px;
+      padding: 3px 7px;
+      border: 2px solid #aaa;
+      outline: 1px solid #202020;
+      border-radius: 0;
+      background: rgba(0, 0, 0, .68);
+      color: #fff;
+      font-size: 16px;
+      line-height: 18px;
+      text-shadow: var(--text-shadow);
+      box-shadow: none;
+      display: none;
+      user-select: text;
+    }
+
+    .chat-entry.visible { display: block; }
+
+    .attribution { position: absolute; z-index: 30; right: 5px; bottom: 3px; color: #ffffff70; font: 7px/1.2 monospace; text-decoration: none; text-shadow: 1px 1px #000; }
+    .attribution:hover { color: #ffffffaa; }
+
+    .tooltip {
+      position: fixed;
+      z-index: 20;
+      display: none;
+      width: max-content;
+      max-width: min(280px, calc(100vw - 20px));
+      padding: 8px;
+      background: rgba(16, 0, 16, .94);
+      color: #aaaaaa;
+      --shadow-color: #2a2a2a;
+      font-size: 16px;
+      line-height: 20px;
+      white-space: normal;
+      pointer-events: none;
+    }
+
+    .tooltip::before {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      --side: linear-gradient(to bottom, #5000ff, #28007f);
+      background:
+        linear-gradient(#5000ff, #5000ff) top / calc(100% - 4px) 2px,
+        linear-gradient(#28007f, #28007f) bottom / calc(100% - 4px) 2px,
+        var(--side) left / 2px calc(100% - 4px),
+        var(--side) right / 2px calc(100% - 4px);
+      background-repeat: no-repeat;
+    }
+
+    .tooltip.visible { display: block; }
+    .tooltip-title, .tooltip-line { text-shadow: 2px 2px 0 var(--shadow-color); }
+    .tooltip-title { margin-bottom: 4px; color: #ffffff; --shadow-color: #3f3f3f; }
+    .tooltip-title.rarity, .tooltip-line.aqua { color: #55ffff; --shadow-color: #153f3f; }
+    .tooltip-title.legendary, .tooltip-line.pink { color: #ff55ff; --shadow-color: #3f153f; }
+    .tooltip-line.green { color: #55ff55; --shadow-color: #153f15; }
+    .tooltip-line.gold { color: #ffaa00; --shadow-color: #3f2a00; }
+    .tooltip-line.red { color: #ff5555; --shadow-color: #3f1515; }
+
+    @media (max-width: 960px) {
+      .chat-log { max-width: calc(100vw - 32px); bottom: calc(var(--health-bottom) + 22px); }
+      .game.menu-open .chat-log { bottom: 15px; max-width: min(300px, calc(100vw - 32px)); }
+    }
+  </style>
+</head>
+<body>
+  <main class="game menu-open" id="game" aria-label="Minecraft 世界中的 ArcPass 箱子菜单">
+    <div class="world" aria-hidden="true">
+      <span class="crosshair sprite" data-sprite="crosshair" aria-hidden="true"></span>
+    </div>
+
+    <div class="shade" id="shade"></div>
+
+    <section class="container-layer" id="containerLayer" aria-label="箱子菜单">
+      <div class="container-window" id="containerWindow">
+        <h1 class="container-title" id="containerTitle">ArcPass · 赛季通行证</h1>
+        <div class="storage-slots" id="storageSlots"></div>
+        <p class="inventory-label">物品栏</p>
+        <div class="player-slots" id="playerSlots"></div>
+      </div>
+    </section>
+
+    <div class="vitals" aria-label="生命值与饥饿值">
+      <div class="vital-strip" id="hearts"></div>
+      <div class="vital-strip" id="food"></div>
+    </div>
+
+    <div class="xp-meter" aria-label="经验条">
+      <span class="sprite" data-sprite="xp_bg" aria-hidden="true"></span>
+      <div class="xp-fill" id="xpFill"><span class="sprite" data-sprite="xp_fg" aria-hidden="true"></span></div>
+    </div>
+    <div class="xp-level" id="xpLevel">12</div>
+
+    <div class="hud-bar" aria-label="快捷栏">
+      <span class="hud-bar-base sprite" data-sprite="hotbar" aria-hidden="true"></span>
+      <span class="hotbar-selection sprite" data-sprite="hotbar_selection" aria-hidden="true"></span>
+      <div id="hotbarItems"></div>
+    </div>
+
+    <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-label="聊天栏"></div>
+    <input class="chat-entry" id="chatEntry" aria-label="聊天输入" autocomplete="off" spellcheck="false" placeholder="输入聊天或命令" />
+    <div class="tooltip" id="tooltip" role="tooltip"></div>
+  </main>
+
+  <a class="attribution" href="https://modrinth.com/resourcepack/default-dark-mode" target="_blank" rel="noreferrer">GUI: Default Dark Mode by nebulr (CC BY-NC-SA 4.0)</a>
+
+  <script>
+    const game = document.getElementById("game");
+    const containerTitle = document.getElementById("containerTitle");
+    const storageSlots = document.getElementById("storageSlots");
+    const playerSlots = document.getElementById("playerSlots");
+    const chatLog = document.getElementById("chatLog");
+    const chatEntry = document.getElementById("chatEntry");
+    const tooltip = document.getElementById("tooltip");
+    const hotbarItems = document.getElementById("hotbarItems");
+    const xpFill = document.getElementById("xpFill");
+    const xpLevel = document.getElementById("xpLevel");
+
+    const itemData = {
+      experience_bottle: { name: "经验瓶", rarity: "rarity" },
+      emerald: { name: "绿宝石", rarity: "rarity" },
+      bread: { name: "面包" },
+      amethyst_shard: { name: "紫水晶碎片", rarity: "rarity" },
+      diamond: { name: "钻石", rarity: "rarity" },
+      iron_ingot: { name: "铁锭" },
+      enchanted_book: { name: "附魔书", rarity: "legendary" },
+      nether_star: { name: "下界之星", rarity: "legendary" },
+      paper: { name: "纸" },
+      diamond_sword: { name: "钻石剑", rarity: "rarity" },
+      gold_ingot: { name: "金锭" },
+      apple: { name: "苹果" },
+      chest: { name: "箱子" }, sign: { name: "告示牌" }, ender_chest: { name: "末影箱" },
+      barrier: { name: "屏障" }, clock: { name: "时钟" }
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const lang = params.get("lang") === "en" ? "en" : "zh";
+    document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+    const SCENES = {
+      "arcpass-main": {
+        zh: { title: "ArcPass 战斗通行证", inventory: "物品栏", chat: ["[ArcPass] 赛季通行证菜单已打开。", "提示：悬停查看等级与奖励示意；按 T 输入 /market。"], slots: [[4,"experience_bottle","赛季等级",["当前等级：Lv.12","本季通行证进度","数据仅作示意"]],[19,"emerald","等级奖励",["达到对应等级后可领取","奖励内容仅作示意"]],[20,"emerald","等级奖励",["赛季奖励入口","奖励内容仅作示意"]],[21,"emerald","等级奖励",["赛季奖励入口","奖励内容仅作示意"]],[22,"paper","任务列表",["查看本赛季任务","完成任务推进通行证"]],[24,"chest","奖励预览",["查看赛季奖励","奖励内容仅作示意"]],[28,"gold_ingot","赛季进度",["当前等级：Lv.12","进度仅作示意"]],[45,"barrier","关闭菜单",["点击关闭箱子菜单"]],[49,"clock","赛季总览",["通行证进度入口"]]] },
+        en: { title: "ArcPass Battle Pass", inventory: "Inventory", chat: ["[ArcPass] Battle Pass menu opened.", "Tip: hover for illustrative level and rewards; press T and type /market."], slots: [[4,"experience_bottle","Season Level",["Current level: Lv.12","Season pass progress","Illustrative data"]],[19,"emerald","Level Reward",["Claim after reaching its level","Illustrative reward contents"]],[20,"emerald","Level Reward",["Season reward entry","Illustrative reward contents"]],[21,"emerald","Level Reward",["Season reward entry","Illustrative reward contents"]],[22,"paper","Quest List",["View this season's quests","Complete quests to progress"]],[24,"chest","Reward Preview",["View season rewards","Illustrative contents"]],[28,"gold_ingot","Season Progress",["Current level: Lv.12","Illustrative progress"]],[45,"barrier","Close Menu",["Click to close the chest menu"]],[49,"clock","Season Overview",["Battle Pass progress entry"]]] }
+      },
+      "market-home": {
+        zh: { title: "KiteMarket · 风筝集市", inventory: "物品栏", chat: ["[KiteMarket] 集市首页已打开。", "价格与余额均为示意；按 T 输入 /arcpass。"], slots: [[0,"iron_ingot","一口价市场",["浏览玩家一口价商品","价格仅作示意"]],[4,"sign","收购市场",["查看玩家收购单","参考价格仅作示意"]],[8,"ender_chest","个人中心",["查看个人市场信息"]],[20,"chest","领取箱",["查看待领取物品"]],[24,"gold_ingot","钱包 · 金币",["余额：64 金币（示意）","钱包与交易余额"]],[31,"diamond","竞拍市场",["浏览正在进行的竞拍","出价与价格仅作示意"]],[36,"paper","我的挂单",["查看和管理自己的挂单"]],[44,"emerald","我的收藏",["查看收藏的商品"]]] },
+        en: { title: "KiteMarket · Player Market", inventory: "Inventory", chat: ["[KiteMarket] Market home opened.", "Prices and balance are illustrative; press T and type /arcpass."], slots: [[0,"iron_ingot","Fixed-Price Market",["Browse fixed-price listings","Prices are illustrative"]],[4,"sign","Buy Orders",["View player buy orders","Reference prices are illustrative"]],[8,"ender_chest","My Account",["View your market account"]],[20,"chest","Claim Box",["View items waiting to be claimed"]],[24,"gold_ingot","Wallet · Coins",["Balance: 64 coins (illustrative)","Wallet and trade balance"]],[31,"diamond","Auctions",["Browse active auctions","Bids and prices are illustrative"]],[36,"paper","My Listings",["View and manage your listings"]],[44,"emerald","Favorites",["View saved listings"]]] }
+      }
+    };
+
+    const state = {
+      sceneKey: params.get("scene") === "market-home" ? "market-home" : "arcpass-main",
+      balance: 64,
+      xp: 0.38,
+      level: 12,
+      claimed: new Set(),
+      inventory: [
+        { id: "bread", count: 4 }, null, { id: "iron_ingot", count: 8 },
+        { id: "paper", count: 16 }, null, { id: "emerald", count: 2 },
+        null, null, null,
+        { id: "bread", count: 2 }, { id: "iron_ingot", count: 3 }, null,
+        { id: "diamond", count: 1 }, null, null, null, null, null,
+        null, null, null, null, null, null, null, null, null,
+        { id: "diamond_sword", count: 1 }, { id: "bread", count: 5 },
+        { id: "emerald", count: 3 }, { id: "iron_ingot", count: 12 },
+        { id: "paper", count: 8 }, { id: "amethyst_shard", count: 4 },
+        { id: "enchanted_book", count: 1 }, { id: "diamond", count: 2 },
+        { id: "nether_star", count: 1 }
+      ]
+    };
+
+    const rewards = [
+      { slot: 18, id: "emerald", count: 8, level: 12, label: "绿野补给", detail: "8 枚绿宝石" },
+      { slot: 19, id: "bread", count: 4, level: 12, label: "远行口粮", detail: "4 个面包" },
+      { slot: 20, id: "amethyst_shard", count: 3, level: 12, label: "紫晶回响", detail: "3 枚紫水晶碎片" },
+      { slot: 21, id: "diamond", count: 2, level: 13, label: "稀有矿脉", detail: "2 颗钻石" },
+      { slot: 22, id: "iron_ingot", count: 12, level: 15, label: "铁匠补给", detail: "12 个铁锭" },
+      { slot: 23, id: "enchanted_book", count: 1, level: 18, label: "附魔秘典", detail: "1 本附魔书" },
+      { slot: 24, id: "nether_star", count: 1, level: 20, label: "星界遗物", detail: "1 颗下界之星" },
+      { slot: 25, id: "diamond_sword", count: 1, level: 24, label: "钻石之刃", detail: "1 把钻石剑" },
+      { slot: 26, id: "gold_ingot", count: 24, level: 30, label: "赛季宝库", detail: "24 个金锭" }
+    ];
+
+    const listings = [
+      { slot: 0, id: "diamond_sword", count: 1, price: 18, seller: "EnderFox", note: "耐久 III · 锋利 IV" },
+      { slot: 1, id: "iron_ingot", count: 16, price: 6, seller: "MossyOak", note: "冶炼好的铁锭" },
+      { slot: 2, id: "bread", count: 8, price: 3, seller: "LunaCraft", note: "新鲜出炉的面包" },
+      { slot: 3, id: "enchanted_book", count: 1, price: 22, seller: "RuneKeeper", note: "效率 V · 稀有附魔" },
+      { slot: 4, id: "amethyst_shard", count: 12, price: 8, seller: "CaveWisp", note: "洞穴采集 · 成组出售" },
+      { slot: 5, id: "diamond", count: 4, price: 20, seller: "BluePickaxe", note: "天然钻石 · 4 颗一组" },
+      { slot: 6, id: "emerald", count: 12, price: 10, seller: "VillagerJoe", note: "村庄交易所得" },
+      { slot: 7, id: "paper", count: 32, price: 4, seller: "MapMaker", note: "制图师的纸张" },
+      { slot: 8, id: "nether_star", count: 1, price: 48, seller: "WitherHunter", note: "远征战利品" }
+    ];
+
+    function setPixelScale() {
+      const scale = window.innerHeight >= 940 ? 3 : window.innerHeight >= 540 ? 2 : 1;
+      document.documentElement.style.setProperty("--pixel-scale", String(scale));
+      document.documentElement.style.setProperty("--hotbar-bottom", `${6 * scale}px`);
+      document.documentElement.style.setProperty("--health-bottom", `${53 * scale}px`);
+      document.documentElement.style.setProperty("--xp-bottom", `${46 * scale}px`);
+      document.documentElement.style.setProperty("--level-bottom", `${46 * scale}px`);
+    }
+
+    function addChat(html) {
+      const line = document.createElement("div");
+      line.className = "chat-line";
+      line.innerHTML = html;
+      chatLog.append(line);
+      while (chatLog.children.length > 5) chatLog.firstElementChild.remove();
+    }
+
+    function itemName(id) { return itemData[id]?.name || id; }
+
+    function currentScene() { return SCENES[state.sceneKey][lang]; }
+
+    function createSlot(index, kind) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "slot-button";
+      button.dataset.zone = kind;
+      button.dataset.index = String(index);
+      if (kind === "storage") {
+        const col = index % 9;
+        const row = Math.floor(index / 9);
+        button.style.left = `${7 + col * 18}px`;
+        button.style.top = `${17 + row * 18}px`;
+      } else {
+        const visualRow = index < 27 ? Math.floor(index / 9) : 3;
+        const col = index < 27 ? index % 9 : index - 27;
+        const top = index < 27 ? 139 + visualRow * 18 : 197;
+        button.style.left = `${7 + col * 18}px`;
+        button.style.top = `${top}px`;
+      }
+      return button;
+    }
+
+    function putItem(button, item) {
+      button.replaceChildren();
+      button.classList.toggle("has-item", Boolean(item));
+      if (!item) {
+        button.removeAttribute("aria-label");
+        delete button.dataset.item;
+        return;
+      }
+      const icon = document.createElement("span");
+      icon.className = "sprite";
+      icon.dataset.sprite = `item:${item.id}`;
+      icon.setAttribute("aria-hidden", "true");
+      button.append(icon);
+      if (item.count > 1) {
+        const count = document.createElement("span");
+        count.className = "slot-count";
+        count.textContent = String(item.count);
+        button.append(count);
+      }
+      button.dataset.item = JSON.stringify(item);
+      button.setAttribute("aria-label", `${itemName(item.id)} ×${item.count || 1}`);
+    }
+
+    function makeContainerContents() {
+      const contents = new Array(54).fill(null);
+      for (const [slot, id, name, lore] of currentScene().slots) {
+        contents[slot] = { id, count: id === "gold_ingot" ? state.balance : 1, name, lore: lore.map((text) => ({ text })), rarity: itemData[id]?.rarity };
+      }
+      contents[53] = state.sceneKey === "arcpass-main"
+        ? { id: "emerald", name: lang === "zh" ? "前往 KiteMarket" : "Open KiteMarket", lore: [{ text: lang === "zh" ? "点击切换场景" : "Click to switch scene" }], action: "open-market" }
+        : { id: "experience_bottle", name: lang === "zh" ? "返回 ArcPass" : "Return to ArcPass", lore: [{ text: lang === "zh" ? "点击切换场景" : "Click to switch scene" }], action: "open-arcpass" };
+      return contents;
+    }
+
+    function renderGui() {
+      containerTitle.textContent = currentScene().title;
+      document.querySelector(".inventory-label").textContent = currentScene().inventory;
+      const contents = makeContainerContents();
+      storageSlots.replaceChildren();
+      contents.forEach((item, index) => {
+        const slot = createSlot(index, "storage");
+        if (item) putItem(slot, item);
+        storageSlots.append(slot);
+      });
+      playerSlots.replaceChildren();
+      state.inventory.forEach((item, index) => {
+        const slot = createSlot(index, "player");
+        if (item) putItem(slot, item);
+        playerSlots.append(slot);
+      });
+    }
+
+    function renderHotbar() {
+      hotbarItems.replaceChildren();
+      for (let index = 0; index < 9; index += 1) {
+        const item = state.inventory[index + 27];
+        if (!item) continue;
+        const holder = document.createElement("div");
+        holder.className = "hotbar-item";
+        holder.style.left = `${3 + index * 20}px`;
+        const icon = document.createElement("span");
+        icon.className = "sprite";
+        icon.dataset.sprite = `item:${item.id}`;
+        icon.setAttribute("aria-hidden", "true");
+        holder.append(icon);
+        if (item.count > 1) {
+          const count = document.createElement("span");
+          count.className = "slot-count";
+          count.textContent = String(item.count);
+          holder.append(count);
+        }
+        hotbarItems.append(holder);
+      }
+    }
+
+    function renderProgress() {
+      const scale = Number(getComputedStyle(document.documentElement).getPropertyValue("--pixel-scale")) || 2;
+      xpFill.style.width = `${182 * state.xp}px`;
+      xpFill.style.height = "5px";
+      xpFill.firstElementChild.style.width = `${182 * state.xp}px`;
+      xpLevel.textContent = String(state.level);
+      document.getElementById("hearts").replaceChildren();
+      document.getElementById("food").replaceChildren();
+      for (let i = 0; i < 10; i += 1) {
+        const heart = document.createElement("span");
+        heart.className = "sprite";
+        heart.dataset.sprite = "heart";
+        heart.setAttribute("aria-hidden", "true");
+        document.getElementById("hearts").append(heart);
+        const food = document.createElement("span");
+        food.className = "sprite";
+        food.dataset.sprite = "food";
+        food.setAttribute("aria-hidden", "true");
+        document.getElementById("food").append(food);
+      }
+      document.documentElement.style.setProperty("--level-bottom", `${46 * scale}px`);
+    }
+
+    function renderAll() {
+      renderGui();
+      renderHotbar();
+      renderProgress();
+    }
+
+    function openMenu(name) {
+      state.sceneKey = name === "market" ? "market-home" : "arcpass-main";
+      const url = new URL(window.location.href);
+      url.searchParams.set("scene", state.sceneKey);
+      history.replaceState(null, "", url);
+      game.classList.add("menu-open");
+      tooltip.classList.remove("visible");
+      renderAll();
+      addChat(currentScene().chat[0]);
+    }
+
+    function closeMenu() {
+      game.classList.remove("menu-open");
+      tooltip.classList.remove("visible");
+    }
+
+    function addInventory(itemId, amount) {
+      let remaining = amount;
+      for (let i = 0; i < state.inventory.length && remaining > 0; i += 1) {
+        if (state.inventory[i]?.id === itemId && state.inventory[i].count < 64) {
+          const accepted = Math.min(64 - state.inventory[i].count, remaining);
+          state.inventory[i].count += accepted;
+          remaining -= accepted;
+        }
+      }
+      for (let i = 0; i < state.inventory.length && remaining > 0; i += 1) {
+        if (!state.inventory[i]) {
+          const accepted = Math.min(64, remaining);
+          state.inventory[i] = { id: itemId, count: accepted };
+          remaining -= accepted;
+        }
+      }
+      return remaining === 0;
+    }
+
+    function activateItem(item) {
+      if (item.action === "open-market") {
+        openMenu("market");
+        addChat('<span class="gray">[KiteMarket]</span> <span class="aqua">玩家市场已打开。</span>');
+        return;
+      }
+      if (item.action === "open-arcpass") {
+        openMenu("arcpass");
+        addChat('<span class="gray">[ArcPass]</span> <span class="aqua">赛季通行证已打开。</span>');
+        return;
+      }
+      if (item.action === "claim") {
+        const reward = rewards.find((entry) => entry.slot === item.rewardSlot);
+        if (!reward || state.claimed.has(reward.slot)) return;
+        if (!addInventory(reward.id, reward.count)) {
+          addChat('<span class="red">背包已满，无法领取奖励。</span>');
+          renderAll();
+          return;
+        }
+        state.claimed.add(reward.slot);
+        state.xp = Math.min(.94, state.xp + .11);
+        addChat(`<span class="green">[ArcPass] 已领取 ${itemName(reward.id)} ×${reward.count}。</span>`);
+        renderAll();
+        return;
+      }
+      if (item.action === "purchase") {
+        if (state.balance < item.price) {
+          addChat(`<span class="red">金币不足，需要 ${item.price} 金币。</span>`);
+          return;
+        }
+        if (!addInventory(item.listing.id, item.listing.count)) {
+          addChat('<span class="red">背包已满，无法完成购买。</span>');
+          renderAll();
+          return;
+        }
+        state.balance -= item.price;
+        addChat(`<span class="green">[KiteMarket] 购买成功：${itemName(item.listing.id)} ×${item.listing.count}，花费 ${item.price} 金币。</span>`);
+        renderAll();
+        return;
+      }
+      addChat(lang === "zh" ? `已选择：${item.name}（演示入口）` : `Selected: ${item.name} (demo entry)`);
+    }
+
+    function tooltipLines(item) {
+      const titleClass = item.rarity ? `tooltip-title ${item.rarity}` : "tooltip-title";
+      const title = document.createElement("div");
+      title.className = titleClass;
+      title.textContent = item.name || itemName(item.id);
+      tooltip.replaceChildren(title);
+      for (const entry of item.lore || []) {
+        const line = document.createElement("div");
+        line.className = `tooltip-line ${entry.color || ""}`;
+        line.textContent = entry.text;
+        tooltip.append(line);
+      }
+      const count = document.createElement("div");
+      count.className = "tooltip-line";
+      count.textContent = lang === "zh" ? `数量：${item.count || 1}` : `Count: ${item.count || 1}`;
+      tooltip.append(count);
+    }
+
+    function positionTooltip(event) {
+      const margin = 10;
+      const gap = 16;
+      const rect = tooltip.getBoundingClientRect();
+      let x = event.clientX + gap;
+      let y = event.clientY + gap;
+      if (x + rect.width + margin > window.innerWidth) x = event.clientX - rect.width - gap;
+      if (y + rect.height + margin > window.innerHeight) y = event.clientY - rect.height - gap;
+      tooltip.style.left = `${Math.max(margin, x)}px`;
+      tooltip.style.top = `${Math.max(margin, y)}px`;
+    }
+
+    function showTooltip(event, item) {
+      tooltipLines(item);
+      tooltip.classList.add("visible");
+      positionTooltip(event);
+    }
+
+    function giveCommand(command) {
+      const normalized = command.trim().toLowerCase();
+      if (normalized === "/arcpass") {
+        openMenu("arcpass");
+      } else if (normalized === "/market") {
+        openMenu("market");
+      } else if (normalized === "/help") {
+        addChat(lang === "zh" ? "命令：/arcpass 打开通行证，/market 打开市场。" : "Commands: /arcpass opens the pass; /market opens the market.");
+      } else if (normalized === "/inventory") {
+        openMenu("arcpass");
+        addChat(lang === "zh" ? "按 Esc 关闭箱子菜单。" : "Press Esc to close the menu.");
+      } else if (normalized) {
+        addChat(`<span class="gray">[Steve_Arc]</span> ${escapeHtml(command)}`);
+      }
+    }
+
+    function escapeHtml(value) {
+      return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+    }
+
+    function startChat() {
+      chatEntry.value = "";
+      chatEntry.classList.add("visible");
+      chatEntry.focus();
+    }
+
+    storageSlots.addEventListener("pointerover", (event) => {
+      const button = event.target.closest(".slot-button");
+      if (!button?.dataset.item) return;
+      showTooltip(event, JSON.parse(button.dataset.item));
+    });
+
+    storageSlots.addEventListener("pointermove", (event) => {
+      if (tooltip.classList.contains("visible")) positionTooltip(event);
+    });
+
+    storageSlots.addEventListener("pointerout", (event) => {
+      if (event.relatedTarget?.closest?.(".slot-button") === event.target.closest(".slot-button")) return;
+      tooltip.classList.remove("visible");
+    });
+
+    storageSlots.addEventListener("click", (event) => {
+      const button = event.target.closest(".slot-button");
+      if (!button?.dataset.item) return;
+      activateItem(JSON.parse(button.dataset.item));
+    });
+
+    playerSlots.addEventListener("pointerover", (event) => {
+      const button = event.target.closest(".slot-button");
+      if (button?.dataset.item) showTooltip(event, JSON.parse(button.dataset.item));
+    });
+    playerSlots.addEventListener("pointermove", (event) => {
+      if (tooltip.classList.contains("visible")) positionTooltip(event);
+    });
+    playerSlots.addEventListener("pointerout", (event) => {
+      if (event.relatedTarget?.closest?.(".slot-button") === event.target.closest(".slot-button")) return;
+      tooltip.classList.remove("visible");
+    });
+
+    document.getElementById("containerLayer").addEventListener("click", (event) => {
+      if (event.target.id === "containerLayer") closeMenu();
+    });
+
+    chatLog.addEventListener("click", startChat);
+    chatEntry.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        giveCommand(chatEntry.value);
+        chatEntry.classList.remove("visible");
+        chatEntry.blur();
+      } else if (event.key === "Escape") {
+        chatEntry.classList.remove("visible");
+        chatEntry.blur();
+        event.stopPropagation();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeMenu();
+        return;
+      }
+      if (event.key.toLowerCase() === "t" && document.activeElement !== chatEntry) {
+        event.preventDefault();
+        startChat();
+      }
+      if (event.key.toLowerCase() === "e" && document.activeElement !== chatEntry) {
+        event.preventDefault();
+        game.classList.contains("menu-open") ? closeMenu() : openMenu("arcpass");
+      }
+    });
+
+    setPixelScale();
+    renderAll();
+    currentScene().chat.forEach(addChat);
+    window.addEventListener("resize", () => {
+      setPixelScale();
+      renderProgress();
+    });
+  </script>
+</body>
+</html>
