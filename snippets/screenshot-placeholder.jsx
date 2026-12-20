@@ -5,10 +5,11 @@ export const ScreenshotPlaceholder = ({ image, src, title, caption, description,
   const [showDemo, setShowDemo] = useState(false);
   const [demoStatus, setDemoStatus] = useState("idle");
   const [demoHtml, setDemoHtml] = useState("");
+  const [demoRetry, setDemoRetry] = useState(0);
   const imageRef = useRef(null);
 
   useEffect(() => {
-    if (!showDemo || !demo || demoStatus !== "idle") return;
+    if (!showDemo || !demo) return;
     let active = true;
     setDemoStatus("loading");
     // Update this filename whenever tools/build-kite-demo.py produces a new payload.
@@ -31,7 +32,7 @@ export const ScreenshotPlaceholder = ({ image, src, title, caption, description,
         if (active) setDemoStatus("error");
       });
     return () => { active = false; };
-  }, [demo, demoStatus, lang, showDemo]);
+  }, [demo, demoRetry, lang, showDemo]);
 
   useEffect(() => {
     const current = imageRef.current;
@@ -45,7 +46,7 @@ export const ScreenshotPlaceholder = ({ image, src, title, caption, description,
           <button type="button" aria-pressed={!showDemo} onClick={() => setShowDemo(false)}>
             {lang === "en" ? "Image" : "图片"}
           </button>
-          <button type="button" aria-pressed={showDemo} onClick={() => { setDemoStatus("idle"); setDemoHtml(""); setShowDemo(true); }}>
+          <button type="button" aria-pressed={showDemo} onClick={() => { setDemoStatus("idle"); setDemoHtml(""); setDemoRetry((retry) => retry + 1); setShowDemo(true); }}>
             {lang === "en" ? "Interactive demo" : "互动演示"}
           </button>
         </div>
@@ -58,7 +59,7 @@ export const ScreenshotPlaceholder = ({ image, src, title, caption, description,
             loading="lazy"
             className="km-screenshot-demo"
           />
-        ) : source ? (
+        ) : (!showDemo || demoStatus === "error") && source ? (
           <img
             ref={imageRef}
             src={source}
@@ -69,11 +70,10 @@ export const ScreenshotPlaceholder = ({ image, src, title, caption, description,
           />
         ) : null}
         {showDemo && demoStatus !== "ready" && demoStatus !== "error" ? (
-          <div className="km-screenshot-placeholder"><strong>{lang === "en" ? "Loading interactive demo…" : "正在加载互动演示…"}</strong></div>
+          <div className="km-screenshot-placeholder" role="status" aria-live="polite"><strong>{lang === "en" ? "Loading interactive demo…" : "正在加载互动演示…"}</strong></div>
         ) : null}
         {showDemo && demoStatus === "error" ? (
           <div>
-            {source ? <img src={source} alt={label} className="km-screenshot-image" /> : null}
             <p role="status">{lang === "en" ? "The interactive demo could not load. Showing the screenshot instead." : "互动演示加载失败，已回退显示截图。"}</p>
           </div>
         ) : null}
