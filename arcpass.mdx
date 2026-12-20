@@ -7,6 +7,7 @@ keywords: ["ArcPass", "Minecraft", "通行证", "Paper", "Spigot", "Folia", "任
 ---
 
 import { LandingHero, ActionLinks, MediaGallery, LandingFooter } from "/snippets/landing.jsx";
+import { ScreenshotPlaceholder } from "/snippets/screenshot-placeholder.jsx";
 
 <div className="km-landing">
   <LandingHero
@@ -66,8 +67,8 @@ import { LandingHero, ActionLinks, MediaGallery, LandingFooter } from "/snippets
       { src: "/images/arcpass/scenes/S07.gif", caption: "排行榜" }
     ]} />
     <h3 id="截图展示">截图展示</h3>
+    <ScreenshotPlaceholder image="/images/arcpass/screenshot-main-menu.png" title="主菜单" demo="arcpass-main" aspectRatio="16 / 9" lang="zh" />
     <MediaGallery images={[
-      { src: "/images/arcpass/screenshot-main-menu.png", caption: "主菜单" },
       { src: "/images/arcpass/screenshot-reward-track.png", caption: "奖励轨道" },
       { src: "/images/arcpass/screenshot-quest-list.png", caption: "任务列表" },
       { src: "/images/arcpass/screenshot-leaderboard.png", caption: "排行榜" },
