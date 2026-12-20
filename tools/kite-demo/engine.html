@@ -421,7 +421,8 @@
     };
 
     const params = new URLSearchParams(window.location.search);
-    const lang = params.get("lang") === "en" ? "en" : "zh";
+    const demoConfig = window.__KITE_DEMO__ || {};
+    const lang = (demoConfig.lang || params.get("lang")) === "en" ? "en" : "zh";
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
     const SCENES = {
       "arcpass-main": {
@@ -435,7 +436,7 @@
     };
 
     const state = {
-      sceneKey: params.get("scene") === "market-home" ? "market-home" : "arcpass-main",
+      sceneKey: (demoConfig.scene || params.get("scene")) === "market-home" ? "market-home" : "arcpass-main",
       balance: 64,
       xp: 0.38,
       level: 12,
@@ -627,9 +628,6 @@
 
     function openMenu(name) {
       state.sceneKey = name === "market" ? "market-home" : "arcpass-main";
-      const url = new URL(window.location.href);
-      url.searchParams.set("scene", state.sceneKey);
-      history.replaceState(null, "", url);
       game.classList.add("menu-open");
       tooltip.classList.remove("visible");
       renderAll();
