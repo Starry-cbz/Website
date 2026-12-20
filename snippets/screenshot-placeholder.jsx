@@ -12,12 +12,12 @@ export const ScreenshotPlaceholder = ({ image, src, title, caption, description,
     let active = true;
     setDemoStatus("loading");
     // Update this filename whenever tools/build-kite-demo.py produces a new payload.
-    fetch("/demos/kite-mc/payload-0c7d0901.txt")
+    fetch("/demos/kite-mc/payload-0c7d0901.json")
       .then((response) => {
         if (!response.ok) throw new Error("Demo payload unavailable");
-        return response.text();
+        return response.json();
       })
-      .then((encoded) => {
+      .then(({ d: encoded }) => {
         const html = new TextDecoder().decode(Uint8Array.from(atob(encoded.trim()), (char) => char.charCodeAt(0)));
         const config = JSON.stringify({ scene: demo, lang: lang === "en" ? "en" : "zh" }).replace(/</g, "\\u003c");
         const injected = html.replace("<head>", `<head><script>window.__KITE_DEMO__=${config}</script>`);
